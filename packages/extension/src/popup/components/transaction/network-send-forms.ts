@@ -12,5 +12,8 @@ export const networkSendForms = {
   near: NearNetworkSendForm,
   solana: standardSendForm(function useSolana(props) {
     return useStandardSend('solana', props)
+  }),
+  dash: standardSendForm(function useDash(props) {
+    return useStandardSend('dash', props)
   })
 } satisfies Record<SendFamily, ComponentType<RegisteredNetworkSendFormProps>>

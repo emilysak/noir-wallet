@@ -47,15 +47,23 @@ function renderStatusPage({ snapshot, quarantine }: MonitorStatus): string {
   ].sort((left, right) => left.chainId.localeCompare(right.chainId))
   const rows = orderedTargets.map(target => {
     const key = `${target.chainId}:${target.id}`
-    const checks = PROBE_CHECKS.filter(
-      probe => target.network === 'mainnet' || !isBonsaiCheck(probe.check)
+    const checks = PROBE_CHECKS.filter(probe =>
+      target.probe === 'dash-insight'
+        ? probe.check === 'DashGenesis' || probe.check === 'DashTip'
+        : probe.check !== 'DashGenesis' &&
+          probe.check !== 'DashTip' &&
+          (target.network === 'mainnet' || !isBonsaiCheck(probe.check))
     ).map(probe => ({
       probe,
       state: snapshot.checks[resultKey({ chainId: target.chainId, targetId: target.id, ...probe })]
     }))
     const latestBlock =
       snapshot.checks[
-        resultKey({ chainId: target.chainId, targetId: target.id, check: 'GetLatestBlock' })
+        resultKey({
+          chainId: target.chainId,
+          targetId: target.id,
+          check: target.probe === 'dash-insight' ? 'DashTip' : 'GetLatestBlock'
+        })
       ]
     const lastCheckedAt = Math.max(...checks.map(({ state }) => getCheckedAt(state)))
     const observed = checks.filter(({ state }) => getHealth(state) !== 'Unchecked')

@@ -1,7 +1,8 @@
 import {
   createBuildAddressGatedChainRegistry,
   createInitialProductChainRegistry,
-  getBitcoinChainId
+  getBitcoinChainId,
+  getDashChainId
 } from '@/core/chains/registry'
 import { nearImplicitAccountIdFromPublicKey, parseNearPublicKey } from '@/core/chains/near'
 import type { KeyringCommandPayload } from '@/core/keyring/ports'
@@ -87,6 +88,17 @@ const softwareDerivations: Record<PreviewFamily, SoftwareDerivation> = {
       family: 'bitcoin',
       chainId,
       addressType: 'p2wpkh',
+      accountIndex,
+      change: false,
+      addressIndex: 0
+    }),
+    receiveAddress: derived => derived.address
+  },
+  dash: {
+    chainId: getDashChainId,
+    payload: (chainId, accountIndex) => ({
+      family: 'dash',
+      chainId,
       accountIndex,
       change: false,
       addressIndex: 0

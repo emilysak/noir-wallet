@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { encodeVarint } from '../src/grpc-web'
 import { probeAllTargets, probeTarget, type FetchFunction, type ProbeTimeouts } from '../src/probes'
-import { CHECK_NAMES, type RpcTarget } from '../src/types'
+import { CHECK_NAMES, DASH_GENESIS_HASHES, type RpcTarget } from '../src/types'
 
 const TARGET: RpcTarget = {
   chainId: 'zcash-mainnet',
@@ -12,6 +12,47 @@ const TARGET: RpcTarget = {
   label: 'Test RPC',
   url: 'https://rpc.example.com'
 }
+
+test('Dash Insight health checks verify genesis and tip, retry failures, and scope retries', async () => {
+  const chainId = Object.keys(DASH_GENESIS_HASHES)[0]
+  const target: RpcTarget = {
+    ...TARGET,
+    chainId,
+    chain: 'dash',
+    probe: 'dash-insight',
+    url: 'https://dash.example/insight-api/'
+  }
+  const requests: string[] = []
+  let genesisAttempts = 0
+  const fetchFunction: FetchFunction = async input => {
+    const url = String(input)
+    requests.push(url)
+    return new Response(
+      JSON.stringify(
+        url.includes('block-index')
+          ? { blockHash: ++genesisAttempts === 1 ? 'wrong-chain' : DASH_GENESIS_HASHES[chainId] }
+          : { info: { blocks: 2_000 } }
+      ),
+      { headers: { 'content-type': 'application/json' } }
+    )
+  }
+  const results = await probeTarget(target, fetchFunction)
+  expect(results).toMatchObject([
+    { check: 'DashGenesis', outcome: 'success', attempts: 2 },
+    { check: 'DashTip', outcome: 'success', observedHeight: 2_000 }
+  ])
+  expect(requests).toEqual([
+    `${target.url}block-index/0`,
+    `${target.url}block-index/0`,
+    `${target.url}status?q=getInfo`
+  ])
+  requests.length = 0
+  const retried = await probeTarget(target, fetchFunction, undefined, {
+    only: [{ check: 'DashTip' }]
+  })
+  expect(retried).toMatchObject([{ check: 'DashTip', outcome: 'success' }])
+  expect(requests).toEqual([`${target.url}status?q=getInfo`])
+})
 
 test('checks all wallet reads and only accepts an empty subtree stream for Ironwood', async () => {
   const requests: Array<{ url: string; body: Uint8Array }> = []

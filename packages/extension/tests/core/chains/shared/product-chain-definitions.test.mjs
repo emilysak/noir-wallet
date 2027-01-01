@@ -7,6 +7,7 @@ import {
   EVM_CHAIN_FEATURE_FLAG,
   NEAR_CHAIN_FEATURE_FLAG,
   SOLANA_CHAIN_FEATURE_FLAG,
+  DASH_CHAIN_FEATURE_FLAG,
   ZCASH_CHAIN_FEATURE_FLAG
 } from '../../../../src/config/multichain-feature-flags.ts'
 import {
@@ -156,7 +157,8 @@ test.describe('initial multichain product definitions', () => {
       'eip155:137',
       'bip122:000000000019d6689c085ae165831e93',
       'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp',
-      'near:mainnet'
+      'near:mainnet',
+      'bip122:00000ffd590b1485b3caadc19b22e637'
     ])
     expect(testnet.list().map(chain => chain.id)).toEqual([
       'bip122:05a60a92d99d85997cce3b87616c089f',
@@ -167,7 +169,8 @@ test.describe('initial multichain product definitions', () => {
       'eip155:80002',
       'bip122:000000000933ea01ad0ee984209779ba',
       'solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1',
-      'near:testnet'
+      'near:testnet',
+      'bip122:00000bafbc94add76cb75e2ec9289483'
     ])
     expect(testnet.resolve('eip155:11155111').network.name).toBe('sepolia')
     expect(mainnet.list().map(chain => chain.featureFlag)).toEqual([
@@ -175,7 +178,8 @@ test.describe('initial multichain product definitions', () => {
       ...Array(5).fill(EVM_CHAIN_FEATURE_FLAG),
       BITCOIN_CHAIN_FEATURE_FLAG,
       SOLANA_CHAIN_FEATURE_FLAG,
-      NEAR_CHAIN_FEATURE_FLAG
+      NEAR_CHAIN_FEATURE_FLAG,
+      DASH_CHAIN_FEATURE_FLAG
     ])
     expect(mainnet.resolve('bip122:00040fe8ec8471911baa1db1266ea15d').capabilities).toMatchObject({
       address: { status: 'available', derivationSchemes: ['zip32-unified'] },
@@ -280,7 +284,8 @@ test.describe('initial multichain product definitions', () => {
       'bip122:000000000019d6689c085ae165831e93/slip44:0',
       'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp/slip44:501',
       'near:mainnet/slip44:397',
-      'near:mainnet/nep141:wrap.near'
+      'near:mainnet/nep141:wrap.near',
+      'bip122:00000ffd590b1485b3caadc19b22e637/slip44:5'
     ])
   })
 })

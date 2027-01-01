@@ -10,7 +10,7 @@ export type NativeAccountRepository = Pick<
 export async function readActiveNativeAccount(
   repository: NativeAccountRepository,
   chainId: string,
-  familyName: 'NEAR' | 'Solana'
+  familyName: 'NEAR' | 'Solana' | 'Dash'
 ) {
   const snapshot = await readActiveStorageV2Snapshot(repository)
   if (!snapshot) return null

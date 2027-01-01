@@ -16,6 +16,8 @@ export const RETRY_INTERVAL_MS = 60_000
 const TARGETS = getMonitorTargets()
 
 const SLOW_AFTER_MS: Record<CheckName, number> = {
+  DashGenesis: 2_000,
+  DashTip: 2_000,
   GetLatestBlock: 2_000,
   GetBlockRange: 3_000,
   GetBlock: 3_000,

@@ -13,6 +13,7 @@ import {
   type SigningSummarySchema
 } from './signing-summary'
 import { parseBitcoinSummary } from './signing-summary-validation-bitcoin'
+import { parseDashSummary } from './signing-summary-validation-dash'
 import { parseNearSummary } from './signing-summary-validation-near'
 import { parseSolanaSummary } from './signing-summary-validation-solana'
 import { parseTronSummary } from './signing-summary-validation-tron'
@@ -35,6 +36,7 @@ const SIGNING_SUMMARY_PROTOCOLS: Readonly<Record<SigningSummaryFamily, SigningSu
   zcash: { namespace: 'bip122', parse: parseZcashSummary },
   evm: { namespace: 'eip155', parse: parseEvmSummary },
   bitcoin: { namespace: 'bip122', parse: parseBitcoinSummary },
+  dash: { namespace: 'bip122', parse: parseDashSummary },
   solana: { namespace: 'solana', parse: parseSolanaSummary },
   tron: { namespace: 'tron', parse: parseTronSummary },
   near: { namespace: 'near', parse: parseNearSummary }
@@ -75,6 +77,7 @@ export const SCHEMA_EXPECTATIONS: SchemaExpectations = Object.freeze({
   'evm.typed-data.v1': Object.freeze({ family: 'evm', operation: 'message' }),
   'bitcoin.psbt.v1': Object.freeze({ family: 'bitcoin', operation: 'transaction' }),
   'bitcoin.bip322-message.v1': Object.freeze({ family: 'bitcoin', operation: 'message' }),
+  'dash.psbt.v1': Object.freeze({ family: 'dash', operation: 'transaction' }),
   'solana.transaction.v1': Object.freeze({ family: 'solana', operation: 'transaction' }),
   'solana.message.v1': Object.freeze({ family: 'solana', operation: 'message' }),
   'tron.transaction.v1': Object.freeze({ family: 'tron', operation: 'transaction' }),

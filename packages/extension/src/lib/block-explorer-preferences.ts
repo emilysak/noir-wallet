@@ -7,6 +7,7 @@ import {
 } from '@/config/block-explorers'
 import {
   getBitcoinNetworkConfig,
+  getDashNetworkConfig,
   getKnownEvmNetworkIdentities,
   getNearNetworkConfig,
   getRetiredEvmNetworkIdentities,
@@ -41,6 +42,13 @@ export const nativeExplorerSources = {
   bitcoin: network => {
     const config = getBitcoinNetworkConfig(network)
     return { config, target: { baseUrl: config.explorerUrl, transactionPath: 'tx' } }
+  },
+  dash: network => {
+    const config = getDashNetworkConfig(network)
+    return {
+      config,
+      target: { baseUrl: config.explorerUrl, transactionPath: 'tx', addressPath: 'address' }
+    }
   },
   solana: network => {
     const config = getSolanaNetworkConfig(network === 'mainnet' ? 'mainnet' : 'devnet')

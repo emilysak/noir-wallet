@@ -2,6 +2,7 @@ import { formatEvmWeiAsGwei } from '@/core/chains/evm/fee-selection'
 import type {
   BitcoinBip322MessageSummary,
   BitcoinPsbtSummary,
+  DashPsbtSummary,
   EvmPersonalMessageSummary,
   EvmTransactionSummary,
   EvmTypedDataSummary,
@@ -666,6 +667,68 @@ export function evmTypedDataReview(
           ...typedDataRows('Message', summary.fields.message, t),
           reviewRow(t('signing.digest'), summary.fields.digestHex, { code: true, breakAll: true })
         ]
+      }
+    ]
+  }
+}
+
+export function dashPsbtReview(
+  summary: DashPsbtSummary,
+  t: Translator
+): SigningSummaryReviewPresentation {
+  const { reviewRow, advancedRow } = createReviewRows(t)
+  return {
+    title: t('dapp.transaction'),
+    sections: [
+      {
+        title: t('dapp.transaction'),
+        rows: [
+          advancedRow(t('signing.signer'), summary.fields.signer, { code: true, breakAll: true }),
+          advancedRow(t('signing.psbtVersion'), summary.fields.psbtVersion),
+          reviewRow(t('signing.totalInput'), `${summary.fields.totalInputDuffs} duffs`, {
+            code: true
+          }),
+          reviewRow(t('signing.totalOutput'), `${summary.fields.totalOutputDuffs} duffs`, {
+            code: true
+          }),
+          reviewRow(t('send.fee'), `${summary.fields.feeDuffs} duffs`, { role: 'fee', code: true }),
+          advancedRow(t('signing.signingInputs'), summary.fields.signingInputIndexes.join(', '), {
+            code: true
+          })
+        ]
+      },
+      {
+        title: t('signing.outputs', { count: summary.fields.outputs.length }),
+        rows: summary.fields.outputs.flatMap(output => [
+          reviewRow(
+            t('signing.output', { number: output.index + 1 }),
+            t(
+              output.classification === 'recipient'
+                ? 'signing.recipientOutput'
+                : output.classification === 'change'
+                  ? 'signing.changeOutput'
+                  : 'signing.unknownOutputType'
+            )
+          ),
+          reviewRow(t('portfolio.address'), output.address, { code: true, breakAll: true }),
+          reviewRow(t('send.amount'), `${output.amountDuffs} duffs`, { code: true }),
+          advancedRow(t('signing.script'), output.scriptPubKeyHex, { code: true, breakAll: true })
+        ])
+      },
+      {
+        title: t('signing.inputs', { count: summary.fields.inputs.length }),
+        advanced: true,
+        rows: summary.fields.inputs.flatMap(input => [
+          reviewRow(
+            t('signing.input', { number: input.index + 1 }),
+            t(input.ownership === 'signing-account' ? 'signing.signingInput' : 'signing.external')
+          ),
+          advancedRow(t('signing.outpoint'), `${input.transactionId}:${input.outputIndex}`, {
+            code: true,
+            breakAll: true
+          }),
+          reviewRow(t('send.amount'), `${input.amountDuffs} duffs`, { code: true })
+        ])
       }
     ]
   }

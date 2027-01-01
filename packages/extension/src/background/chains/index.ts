@@ -5,6 +5,7 @@ import { evmTrustedCapabilities } from './evm/evm-trusted-capabilities'
 import { nearTrustedCapabilities } from './near/near-trusted-capabilities'
 import { solanaTrustedCapabilities } from './solana/solana-trusted-capabilities'
 import { zcashTrustedCapabilities } from './zcash/zcash-trusted-capabilities'
+import { dashTrustedCapabilities } from './dash/dash-trusted-capabilities'
 
 type SigningTable = typeof dappSigningAdapters
 type SigningFamily = keyof SigningTable
@@ -47,7 +48,8 @@ const trustedRuntimeCapabilities = {
   evm: evmTrustedCapabilities,
   near: nearTrustedCapabilities,
   solana: solanaTrustedCapabilities,
-  zcash: zcashTrustedCapabilities
+  zcash: zcashTrustedCapabilities,
+  dash: dashTrustedCapabilities
 } satisfies Partial<Record<AdapterFamily, RuntimeCapabilities>>
 
 type RuntimeCapabilities = {

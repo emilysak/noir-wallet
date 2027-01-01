@@ -85,6 +85,18 @@ export const RPC_DEFAULT_ENDPOINTS = {
   near: {
     mainnet: { id: 'fastnear', label: 'Fastnear', url: 'https://free.rpc.fastnear.com' },
     testnet: { id: 'official', label: 'Official', url: 'https://rpc.testnet.near.org' }
+  },
+  dash: {
+    mainnet: {
+      id: 'insight',
+      label: 'Dash Insight',
+      url: 'https://insight.dash.org/insight-api/'
+    },
+    testnet: {
+      id: 'insight',
+      label: 'Dash Insight',
+      url: 'https://insight.testnet.networks.dash.org/insight-api/'
+    }
   }
 } as const
 

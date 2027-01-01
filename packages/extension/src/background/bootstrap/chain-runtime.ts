@@ -7,6 +7,7 @@ import { nearRuntime } from '../chains/near/near-runtime'
 import type { FamilyRuntime, RuntimeBindings, RuntimeContext } from '../chains/runtime-bindings'
 import { solanaRuntime } from '../chains/solana/solana-runtime'
 import { zcashRuntime } from '../chains/zcash/zcash-runtime'
+import { dashRuntime } from '../chains/dash/dash-runtime'
 import type { DAppSessionScope } from '../dapp/dapp-session-capabilities'
 
 type RegisteredRuntime = FamilyRuntime & { readonly family: AdapterFamily }
@@ -16,7 +17,8 @@ export const chainRuntimes = defineChainCapabilities('runtime', {
   evm: evmRuntime,
   bitcoin: bitcoinRuntime,
   solana: solanaRuntime,
-  near: nearRuntime
+  near: nearRuntime,
+  dash: dashRuntime
 } satisfies RuntimeBindings)
 
 export const {

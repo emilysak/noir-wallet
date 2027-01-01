@@ -32,7 +32,14 @@ const TEMPLATES = {
     literal('0'),
     literal('0')
   ],
-  solana: () => [literal("44'"), literal("501'"), primary(true), literal("0'")]
+  solana: () => [literal("44'"), literal("501'"), primary(true), literal("0'")],
+  dash: network => [
+    literal("44'"),
+    literal(network === 'mainnet' ? "5'" : "1'"),
+    primary(true),
+    literal('0'),
+    literal('0')
+  ]
 } satisfies Partial<
   Record<AdapterFamily, (network: SoftwareAccountPathNetwork) => readonly PathSegment[]>
 >

@@ -22,6 +22,7 @@ export interface RpcRegistryChain {
     | 'bitcoin-esplora'
     | 'solana-json-rpc'
     | 'near-json-rpc'
+    | 'dash-insight'
   endpoints: RpcEndpointOption[]
 }
 
@@ -185,7 +186,8 @@ function isSupportedProbe(value: unknown): value is RpcRegistryChain['probe'] {
     value === 'evm-json-rpc' ||
     value === 'bitcoin-esplora' ||
     value === 'solana-json-rpc' ||
-    value === 'near-json-rpc'
+    value === 'near-json-rpc' ||
+    value === 'dash-insight'
   )
 }
 

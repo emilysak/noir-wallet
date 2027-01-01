@@ -1,5 +1,5 @@
 import { Network } from '@/types'
-import { BITCOIN_CHAIN_IDS } from '@/core/chains/registry/chain-ids'
+import { BITCOIN_CHAIN_IDS, DASH_CHAIN_IDS } from '@/core/chains/registry/chain-ids'
 import { getDefaultEvmRpcEndpoint, RPC_DEFAULT_ENDPOINTS } from './rpc-endpoints'
 
 export interface NetworkConfig {
@@ -76,6 +76,38 @@ export const BITCOIN_NETWORKS: Readonly<Record<Network, BitcoinNetworkConfig>> =
 
 export function getBitcoinNetworkConfig(network: Network): BitcoinNetworkConfig {
   return BITCOIN_NETWORKS[network]
+}
+
+export interface DashNetworkConfig {
+  readonly networkMode: Network
+  readonly chainId: string
+  readonly displayName: string
+  readonly explorerUrl: string
+  readonly requiredConfirmations: number
+  readonly rpcUrl: string
+}
+
+export const DASH_NETWORKS: Readonly<Record<Network, DashNetworkConfig>> = Object.freeze({
+  mainnet: Object.freeze({
+    networkMode: 'mainnet',
+    chainId: DASH_CHAIN_IDS.mainnet,
+    displayName: 'Dash',
+    explorerUrl: 'https://insight.dash.org/insight',
+    requiredConfirmations: 6,
+    rpcUrl: RPC_DEFAULT_ENDPOINTS.dash.mainnet.url
+  }),
+  testnet: Object.freeze({
+    networkMode: 'testnet',
+    chainId: DASH_CHAIN_IDS.testnet,
+    displayName: 'Dash Testnet',
+    explorerUrl: 'https://insight.testnet.networks.dash.org/insight',
+    requiredConfirmations: 6,
+    rpcUrl: RPC_DEFAULT_ENDPOINTS.dash.testnet.url
+  })
+} as const satisfies Record<Network, DashNetworkConfig>)
+
+export function getDashNetworkConfig(network: Network): DashNetworkConfig {
+  return DASH_NETWORKS[network]
 }
 
 export type SolanaCluster = 'mainnet' | 'devnet' | 'testnet'

@@ -2,6 +2,7 @@ import { getBitcoinNetworkConfig, getEvmNetworkConfigs } from '@/config/networks
 import type { ChainEndpointSettings } from '@/core/chains/chain-endpoint-settings'
 import { resolveNearRuntimeNetworkConfig } from '@/core/chains/near/runtime-config'
 import { resolveSolanaRuntimeNetworkConfig } from '@/core/chains/solana/runtime-config'
+import { resolveDashRuntimeNetworkConfig } from '@/core/chains/dash/runtime-config'
 import type { Network } from '@/types'
 import {
   createBitcoinActivityHistorySource,
@@ -17,6 +18,7 @@ import {
   createConfiguredSolanaRpcClient,
   createSolanaActivityHistorySource
 } from '../chains/solana'
+import { createConfiguredDashInsightClient, createDashActivityHistorySource } from '../chains/dash'
 
 interface HistorySourceConfig {
   readonly network: Network
@@ -71,6 +73,21 @@ export function configureSolanaHistory({
             chainId: solanaNetwork.chainId,
             rpcUrl: solanaNetwork.rpcUrl
           })
+        })
+      : undefined
+  }
+}
+
+export function configureDashHistory({ network, chainIds, endpointSettings }: HistorySourceConfig) {
+  const dashNetwork = resolveDashRuntimeNetworkConfig(network, endpointSettings)
+  return {
+    dashNetwork,
+    dashHistory: chainIds.has(dashNetwork.chainId)
+      ? createDashActivityHistorySource({
+          chainId: dashNetwork.chainId,
+          assetId: `${dashNetwork.chainId}/slip44:5`,
+          requiredConfirmations: dashNetwork.requiredConfirmations,
+          rpc: createConfiguredDashInsightClient(network, dashNetwork.rpcUrl)
         })
       : undefined
   }

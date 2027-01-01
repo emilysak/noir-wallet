@@ -3,6 +3,8 @@ import type { ChainFamily } from '@/core/chains/registry'
 import { chainFamilyForId } from '@/core/chains/registry/chain-ids'
 import { parseChainId } from '@/core/chains/registry/caip2'
 import { bitcoinProductDefinitions } from '@/core/chains/bitcoin/product-definitions'
+import { dashProductDefinitions } from '@/core/chains/dash/product-definitions'
+import { parseDashAddress } from '@/core/chains/dash/address'
 import { parseSupportedBitcoinAddress } from '@/core/chains/bitcoin/discovery'
 import { zcashProductDefinitions } from '@/core/chains/zcash/product-definitions'
 import { parseZcashAddress } from '@/core/zcash/address'
@@ -91,6 +93,19 @@ const capabilities = {
     parseAddress: (value, chainId) => {
       const address = parseSupportedBitcoinAddress(value, parseChainId(chainId).id)
       return { address, scheme: bitcoinAddressScheme(address) }
+    }
+  },
+  dash: {
+    showInSettings: false,
+    saveAfterSend: true,
+    invalidNetworkError: () => new Error('Dash contact network does not match its chain'),
+    getNetwork: (chainId, network) => {
+      const chain = dashProductDefinitions.chains(network).find(chain => chain.id === chainId)
+      return chain && { name: chain.displayName }
+    },
+    parseAddress: (value, chainId) => {
+      const parsed = parseDashAddress(value, parseChainId(chainId).id)
+      return { address: parsed.address, scheme: parsed.scheme }
     }
   }
 } satisfies Partial<Record<ChainFamily, AddressBookCapability>>

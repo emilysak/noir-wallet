@@ -26,6 +26,11 @@ import {
   IndexedDbBitcoinInputReservationRepository
 } from '@/infrastructure/chains/bitcoin/bitcoin-input-reservation-repository'
 import {
+  deleteIndexedDbDashDiscovery,
+  IndexedDbDashDiscoveryRepository
+} from '@/infrastructure/chains/dash/dash-discovery-repository'
+import { ChromeSessionDashPendingTransferStore } from '@/infrastructure/chains/dash/dash-pending-transfer-store'
+import {
   CredentialRemovalCoordinator,
   CredentialRemovalUnlockRequiredError
 } from '@/infrastructure/keyring/migration/credential-removal-coordinator'
@@ -145,6 +150,7 @@ export class WalletCleanupCoordinator {
   private readonly bitcoinDiscovery = new IndexedDbBitcoinDiscoveryRepository()
   private readonly bitcoinChangeReservations = new IndexedDbBitcoinChangeReservationRepository()
   private readonly bitcoinInputReservations = new IndexedDbBitcoinInputReservationRepository()
+  private readonly dashDiscovery = new IndexedDbDashDiscoveryRepository()
   private readonly transactionRepository = new IndexedDbTransactionRepository()
   private readonly activityHistoryCache = new ActivityHistoryCache('mainnet')
 
@@ -743,6 +749,7 @@ export class WalletCleanupCoordinator {
         deleteIndexedDbBitcoinDiscovery(),
         deleteIndexedDbBitcoinChangeReservations(),
         deleteIndexedDbBitcoinInputReservations(),
+        deleteIndexedDbDashDiscovery(),
         deleteHistoryCache(),
         this.activityHistoryCache.clear(),
         ...wallets.flatMap(wallet =>
@@ -797,6 +804,8 @@ export class WalletCleanupCoordinator {
       clearBirthdayBackup(walletId, accountId),
       this.bitcoinChangeReservations.deleteByAccountScope(scope),
       this.bitcoinInputReservations.deleteByAccountScope(scope),
+      this.dashDiscovery.deleteByAccountScope(scope),
+      new ChromeSessionDashPendingTransferStore().deleteByAccountScope(scope),
       deleteHistoryCacheByAccountScope(scope),
       this.transactionRepository.deleteByAccountScope(scope),
       BalanceStore.clearAccountCache(scope),

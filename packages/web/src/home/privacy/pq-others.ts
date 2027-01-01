@@ -591,26 +591,6 @@ export const OTHER_PQ: readonly OtherChain[] = [
     ]
   },
   {
-    id: 'dash',
-    name: 'Dash',
-    symbol: 'DASH',
-    status: 'planned',
-    address: 'changes',
-    text: 'Quantum-safe addresses are not live yet. Dash is building them and aims to release them to everyone in February 2027. Moving assets to them will be optional.',
-    recheck: '2027-02-28',
-    step: { title: 'Quantum-safe addresses', when: 'Feb 2027 target' },
-    sources: [
-      {
-        label: 'Dash: Quantum-safe upgrade plan',
-        url: 'https://www.dash.org/blog/dash-post-quantum-cryptography/'
-      },
-      {
-        label: 'Dash: Draft address specification',
-        url: 'https://github.com/dashpay/dips/pull/202'
-      }
-    ]
-  },
-  {
     id: 'flare',
     name: 'Flare',
     symbol: 'FLR',

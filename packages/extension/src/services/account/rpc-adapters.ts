@@ -9,6 +9,8 @@ import { attestEvmRpcEndpoint } from '@/infrastructure/chains/evm'
 import { attestNearRpcEndpoint } from '@/infrastructure/chains/near/near-network-attestation'
 import { attestSolanaRpcEndpoint } from '@/infrastructure/chains/solana/solana-network-attestation'
 import { attestZcashLightwalletdEndpoint } from '@/infrastructure/chains/zcash/lightwalletd-client'
+import { attestDashInsightEndpoint } from '@/infrastructure/chains/dash'
+import { getDashChainId } from '@/core/chains/registry'
 
 const endpoints = defineChainCapabilities('rpc', {
   evm: { attest: attestEvmRpcEndpoint },
@@ -29,6 +31,12 @@ const endpoints = defineChainCapabilities('rpc', {
         baseUrl: rpcUrl,
         signal
       })
+    }
+  },
+  dash: {
+    attest: ({ chainId, rpcUrl, signal }) => {
+      if (chainId !== getDashChainId(DEFAULT_NETWORK)) throw new Error('Invalid Dash RPC network')
+      return attestDashInsightEndpoint(chainId, rpcUrl, signal)
     }
   }
 } satisfies Partial<Record<AdapterFamily, RpcAdapter>>)

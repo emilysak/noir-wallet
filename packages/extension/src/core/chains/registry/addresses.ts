@@ -4,6 +4,7 @@ import { validateBitcoinAddress } from '../bitcoin/discovery'
 import { isAdapterFamily, type AdapterFamily } from '@/config/multichain-feature-flags'
 import { parseNearAccountId } from '@/core/chains/near/identifiers'
 import { parseSolanaPublicKey } from '@/core/chains/solana/identifiers'
+import { validateDashAddress } from '../dash/address'
 import type { ChainDefinition } from '@/core/chains/registry'
 
 import type {
@@ -48,6 +49,11 @@ export const addressAdapters = defineChainCapabilities('address', {
     validateAddress: singleScheme('solana', 'Solana', parseSolanaPublicKey)
   },
   bitcoin: { getAddress: publicAddress, validateAddress: validateBitcoinAddress },
+  dash: {
+    getAddress: publicAddress,
+    validateAddress: (value: string, chain: ValidationScope, scheme?: string) =>
+      validateDashAddress(value, chain, scheme)
+  },
   near: {
     getAddress: executionAddress('near'),
     validateAddress: singleScheme('near', 'NEAR', parseNearAccountId)

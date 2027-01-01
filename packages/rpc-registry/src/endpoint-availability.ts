@@ -87,9 +87,10 @@ export function updateEndpointQuarantine(
   }
 
   for (const chain of registry.chains) {
-    if (chain.probe !== 'zcash-lightwalletd-grpc-web') continue
+    if (chain.probe !== 'zcash-lightwalletd-grpc-web' && chain.probe !== 'dash-insight') continue
     for (const endpoint of chain.endpoints) {
-      if (endpoint.fallback) continue
+      if (endpoint.fallback || (chain.probe === 'dash-insight' && chain.endpoints.length === 1))
+        continue
       const key = `${chain.id}:${endpoint.id}`
       const current = previous[key]?.url === endpoint.url ? previous[key] : undefined
       const observations = resultsByEndpoint.get(key)
@@ -166,10 +167,13 @@ export function publishRpcRegistry(
   return {
     ...registry,
     chains: registry.chains.map(chain => {
-      if (chain.probe !== 'zcash-lightwalletd-grpc-web') return chain
+      if (chain.probe !== 'zcash-lightwalletd-grpc-web' && chain.probe !== 'dash-insight')
+        return chain
       const endpoints = chain.endpoints.filter(
         endpoint =>
-          endpoint.fallback || quarantine[`${chain.id}:${endpoint.id}`]?.url !== endpoint.url
+          (chain.probe === 'dash-insight' && chain.endpoints.length === 1) ||
+          endpoint.fallback ||
+          quarantine[`${chain.id}:${endpoint.id}`]?.url !== endpoint.url
       )
       if (chain.id === 'zcash-mainnet') {
         endpoints.sort(

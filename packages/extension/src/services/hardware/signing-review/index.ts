@@ -3,6 +3,7 @@ import { english, type Translator } from '@/i18n/translator'
 import {
   bitcoinMessageReview,
   bitcoinPsbtReview,
+  dashPsbtReview,
   evmPersonalMessageReview,
   evmTransactionReview,
   evmTypedDataReview,
@@ -46,6 +47,8 @@ function presentSigningSummary(
       return bitcoinPsbtReview(summary, t)
     case 'bitcoin.bip322-message.v1':
       return bitcoinMessageReview(summary, t)
+    case 'dash.psbt.v1':
+      return dashPsbtReview(summary, t)
     case 'solana.transaction.v1':
       return solanaTransactionReview(summary, t)
     case 'solana.message.v1':

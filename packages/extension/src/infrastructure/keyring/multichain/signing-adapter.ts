@@ -29,6 +29,7 @@ import {
   parseTaskPeaAppId,
   parseRawSignedBitcoinMessage,
   parseRawSignedBitcoinPsbt,
+  parseRawSignedDashPsbt,
   parseRawSignedEvmMessage,
   parseRawSignedEvmTransaction,
   RAW_BITCOIN_ADDRESS_TYPES,
@@ -44,6 +45,7 @@ import {
   type RawBitcoinAddressType,
   type RawDerivedAccount,
   type RawDerivedBitcoinAccount,
+  type RawDerivedDashAccount,
   type RawDerivedEd25519Account,
   type RawDerivedPeaAccount,
   type RawNearMlDsaAccessKey,
@@ -66,9 +68,12 @@ import {
   type SolanaPeaSigningPreparePayload,
   type SolanaSigningPreparePayload
 } from './signing-adapter-solana'
+import { dashScriptPubKeyHex } from '@/infrastructure/chains/dash/dash-address-script'
 
 const BITCOIN_MAINNET = 'bip122:000000000019d6689c085ae165831e93'
 const BITCOIN_TESTNET = 'bip122:000000000933ea01ad0ee984209779ba'
+const DASH_MAINNET = 'bip122:00000ffd590b1485b3caadc19b22e637'
+const DASH_TESTNET = 'bip122:00000bafbc94add76cb75e2ec9289483'
 const textEncoder = new TextEncoder()
 const strictTextDecoder = new TextDecoder('utf-8', { fatal: true })
 
@@ -171,6 +176,12 @@ export type ParsedSigningPreparePayload =
       readonly addressIndex: number
       readonly message: Uint8Array
     }
+  | {
+      readonly kind: 'dash-psbt'
+      readonly chainId: ChainId
+      readonly accountIndex: number
+      readonly psbt: string
+    }
 
 export type PendingSigningKind = ParsedSigningPreparePayload['kind']
 
@@ -180,6 +191,7 @@ export interface AdaptedPreparedSigning {
   readonly account:
     | RawDerivedAccount
     | RawDerivedBitcoinAccount
+    | RawDerivedDashAccount
     | RawDerivedEd25519Account
     | RawDerivedPeaAccount
     | RawPeaExecutionAccount
@@ -344,7 +356,8 @@ export function parseSigningPreparePayload(value: unknown): ParsedSigningPrepare
       'evm-typed-data',
       'pea-evm-typed-data',
       'bitcoin-psbt',
-      'bitcoin-bip322-message'
+      'bitcoin-bip322-message',
+      'dash-psbt'
     ],
     'signing.prepare kind'
   )
@@ -409,6 +422,19 @@ export function parseSigningPreparePayload(value: unknown): ParsedSigningPrepare
       kind,
       chainId: parseChainId(record.chainId, 'bip122'),
       addressType: readLiteral(record.addressType, RAW_BITCOIN_ADDRESS_TYPES, 'addressType'),
+      accountIndex: readSafeInteger(record.accountIndex, 'accountIndex', MAX_BIP32_INDEX),
+      psbt: readCanonicalBase64(record.psbt, 'psbt', 2 * 1024 * 1024)
+    })
+  }
+  if (kind === 'dash-psbt') {
+    assertExactKeys(record, ['kind', 'chainId', 'accountIndex', 'psbt'], [], 'payload')
+    const chainId = readString(record.chainId, 'chainId', 64)
+    if (chainId !== DASH_MAINNET && chainId !== DASH_TESTNET) {
+      throw new Error('Unsupported Dash chain ID')
+    }
+    return Object.freeze({
+      kind,
+      chainId: chainId as ChainId,
       accountIndex: readSafeInteger(record.accountIndex, 'accountIndex', MAX_BIP32_INDEX),
       psbt: readCanonicalBase64(record.psbt, 'psbt', 2 * 1024 * 1024)
     })
@@ -1029,6 +1055,178 @@ function parseBitcoinOutput(value: unknown, index: number) {
   })
 }
 
+function parseDashInput(value: unknown, index: number) {
+  const label = `DashPsbtSummary.inputs[${index}]`
+  const record = readRecord(value, label)
+  assertExactKeys(
+    record,
+    [
+      'index',
+      'txid',
+      'vout',
+      'sequence',
+      'valueDuffs',
+      'address',
+      'walletOwned',
+      'derivationPath',
+      'sighashType'
+    ],
+    ['scriptPubKey'],
+    label
+  )
+  return Object.freeze({
+    index: readSafeInteger(record.index, `${label}.index`),
+    transactionId: readString(record.txid, `${label}.txid`, 64),
+    outputIndex: readSafeInteger(record.vout, `${label}.vout`),
+    amountDuffs: readUnsignedDecimal(record.valueDuffs, `${label}.valueDuffs`, MAX_UINT64),
+    sequence: readSafeInteger(record.sequence, `${label}.sequence`),
+    sighashType: readString(record.sighashType, `${label}.sighashType`, 64),
+    ownership: readBoolean(record.walletOwned, `${label}.walletOwned`)
+      ? ('signing-account' as const)
+      : ('external' as const)
+  })
+}
+
+function parseDashOutput(value: unknown, index: number, chainId: string) {
+  const label = `DashPsbtSummary.outputs[${index}]`
+  const record = readRecord(value, label)
+  assertExactKeys(
+    record,
+    ['index', 'valueDuffs', 'address', 'walletOwned', 'isChange'],
+    ['scriptPubKey', 'derivationPath'],
+    label
+  )
+  const address =
+    record.address === null ? null : readString(record.address, `${label}.address`, 128)
+  const isChange = readBoolean(record.isChange, `${label}.isChange`)
+  const walletOwned = readBoolean(record.walletOwned, `${label}.walletOwned`)
+  if (isChange && !walletOwned) throw new Error('Dash change output must be wallet owned')
+  const scriptPubKeyHex =
+    record.scriptPubKey === undefined
+      ? address === null
+        ? null
+        : dashScriptPubKeyHex(address, chainId)
+      : readHex(record.scriptPubKey, `${label}.scriptPubKey`)
+  if (scriptPubKeyHex === null) {
+    throw new Error(`${label} is missing a scriptPubKey`)
+  }
+  return Object.freeze({
+    index: readSafeInteger(record.index, `${label}.index`),
+    address,
+    scriptPubKeyHex,
+    amountDuffs: readUnsignedDecimal(record.valueDuffs, `${label}.valueDuffs`, MAX_UINT64),
+    classification: isChange
+      ? ('change' as const)
+      : address
+        ? ('recipient' as const)
+        : ('unknown' as const)
+  })
+}
+
+async function adaptDashPsbt(
+  raw: unknown,
+  payload: Extract<ParsedSigningPreparePayload, { kind: 'dash-psbt' }>,
+  account: RawDerivedDashAccount,
+  signingCommandId: SigningCommandId,
+  expiresAt: number
+): Promise<AdaptedPreparedSigning> {
+  const prepared = parseRawPreparedValue(raw, 'PreparedDashPsbt')
+  assertExactKeys(prepared.value, ['requestId', 'summary'], [], 'PreparedDashPsbt')
+  const rawSummary = requireRawSummary(
+    prepared.value.summary,
+    [
+      'chainId',
+      'accountIndex',
+      'psbtVersion',
+      'transactionVersion',
+      'transactionType',
+      'lockTime',
+      'inputCount',
+      'outputCount',
+      'signableInputCount',
+      'totalInputDuffs',
+      'totalOutputDuffs',
+      'feeDuffs',
+      'inputs',
+      'outputs'
+    ],
+    'PreparedDashPsbt.summary'
+  )
+  if (
+    rawSummary.chainId !== payload.chainId ||
+    rawSummary.accountIndex !== payload.accountIndex ||
+    rawSummary.psbtVersion !== 0
+  ) {
+    throw new Error('Prepared Dash PSBT summary does not match its input')
+  }
+  const inputs = readArray(rawSummary.inputs, 'DashPsbtSummary.inputs', parseDashInput)
+  const outputs = readArray(rawSummary.outputs, 'DashPsbtSummary.outputs', (item, index) =>
+    parseDashOutput(item, index, payload.chainId)
+  )
+  if (rawSummary.inputCount !== inputs.length || rawSummary.outputCount !== outputs.length) {
+    throw new Error('Prepared Dash PSBT counts do not match')
+  }
+  const signingInputIndexes = inputs
+    .filter(input => input.ownership === 'signing-account')
+    .map(input => input.index)
+  if (rawSummary.signableInputCount !== signingInputIndexes.length) {
+    throw new Error('Prepared Dash PSBT signable input count does not match')
+  }
+  const issues: SigningReviewIssue[] = []
+  if (inputs.some(input => input.ownership === 'external')) {
+    issues.push(Object.freeze({ code: 'external-input' }))
+  }
+  if (inputs.some(input => input.sighashType !== 'SIGHASH_ALL')) {
+    issues.push(Object.freeze({ code: 'non-default-sighash' }))
+  }
+  outputs.forEach(output => {
+    if (output.classification === 'unknown') {
+      issues.push(Object.freeze({ code: 'unknown-output', subjectIndex: output.index }))
+    }
+  })
+  const hasBlockedOutput = outputs.some(output => output.classification === 'unknown')
+  const summary = parseSigningSummary(
+    {
+      schema: 'dash.psbt.v1',
+      chainId: payload.chainId,
+      operation: 'transaction',
+      review: review(issues, hasBlockedOutput),
+      fields: {
+        psbtVersion: 0,
+        signer: account.address,
+        inputs,
+        outputs,
+        signingInputIndexes,
+        totalInputDuffs: readUnsignedDecimal(
+          rawSummary.totalInputDuffs,
+          'totalInputDuffs',
+          MAX_UINT64
+        ),
+        totalOutputDuffs: readUnsignedDecimal(
+          rawSummary.totalOutputDuffs,
+          'totalOutputDuffs',
+          MAX_UINT64
+        ),
+        feeDuffs: readUnsignedDecimal(rawSummary.feeDuffs, 'feeDuffs', MAX_UINT64)
+      }
+    },
+    { family: 'dash', chainId: payload.chainId, operation: 'transaction' }
+  )
+  return Object.freeze({
+    rawRequestId: prepared.requestId,
+    kind: payload.kind,
+    account,
+    prepared: preparedCommand(
+      signingCommandId,
+      payload.chainId,
+      'transaction',
+      summary,
+      await sha256(decodeBase64(payload.psbt)),
+      expiresAt
+    )
+  })
+}
+
 async function adaptBitcoinPsbt(
   raw: unknown,
   payload: Extract<ParsedSigningPreparePayload, { kind: 'bitcoin-psbt' }>,
@@ -1226,7 +1424,8 @@ export async function adaptPreparedSigning(
   bitcoinAccount?: RawDerivedBitcoinAccount,
   imported = false,
   nearPea?: NearPeaSigningBinding,
-  solanaPeaAccount?: RawDerivedSolanaTaskPeaAccount
+  solanaPeaAccount?: RawDerivedSolanaTaskPeaAccount,
+  dashAccount?: RawDerivedDashAccount
 ): Promise<AdaptedPreparedSigning> {
   switch (payload.kind) {
     case 'evm-transaction':
@@ -1241,6 +1440,9 @@ export async function adaptPreparedSigning(
     case 'bitcoin-psbt':
       if (!bitcoinAccount) throw new Error('Bitcoin PSBT signer account is missing')
       return adaptBitcoinPsbt(raw, payload, bitcoinAccount, signingCommandId, expiresAt)
+    case 'dash-psbt':
+      if (!dashAccount) throw new Error('Dash PSBT signer account is missing')
+      return adaptDashPsbt(raw, payload, dashAccount, signingCommandId, expiresAt)
     case 'bitcoin-bip322-message':
       return adaptBitcoinMessage(raw, payload, signingCommandId, expiresAt, imported)
     case 'solana-transaction':
@@ -1272,6 +1474,7 @@ export function adaptSignedResult(
   account:
     | RawDerivedAccount
     | RawDerivedBitcoinAccount
+    | RawDerivedDashAccount
     | RawDerivedEd25519Account
     | RawDerivedPeaAccount
     | RawPeaExecutionAccount
@@ -1302,6 +1505,14 @@ export function adaptSignedResult(
     }
     case 'bitcoin-psbt': {
       const signed = parseRawSignedBitcoinPsbt(raw)
+      return Object.freeze({
+        kind: 'signed-payload',
+        payload: Object.freeze({ encoding: 'base64', value: signed.psbt }),
+        transactionId: signed.unsignedTxid
+      })
+    }
+    case 'dash-psbt': {
+      const signed = parseRawSignedDashPsbt(raw)
       return Object.freeze({
         kind: 'signed-payload',
         payload: Object.freeze({ encoding: 'base64', value: signed.psbt }),
@@ -1349,6 +1560,7 @@ function isNearMlDsaAccount(
   account:
     | RawDerivedAccount
     | RawDerivedBitcoinAccount
+    | RawDerivedDashAccount
     | RawDerivedEd25519Account
     | RawDerivedPeaAccount
     | RawPeaExecutionAccount

@@ -5,6 +5,7 @@ export const EVM_CHAIN_FEATURE_FLAG = 'chain.evm' as const
 export const BITCOIN_CHAIN_FEATURE_FLAG = 'chain.bitcoin' as const
 export const SOLANA_CHAIN_FEATURE_FLAG = 'chain.solana' as const
 export const NEAR_CHAIN_FEATURE_FLAG = 'chain.near' as const
+export const DASH_CHAIN_FEATURE_FLAG = 'chain.dash' as const
 export const CHAIN_FAMILY_POLICY = Object.freeze({
   zcash: {
     flag: ZCASH_CHAIN_FEATURE_FLAG,
@@ -90,6 +91,19 @@ export const CHAIN_FAMILY_POLICY = Object.freeze({
     deferred: true,
     legacy: false,
     managed: true,
+    multichainSend: true
+  },
+  dash: {
+    flag: DASH_CHAIN_FEATURE_FLAG,
+    label: 'Dash',
+    namespace: 'bip122',
+    rpcProtocol: 'dash-insight',
+    portfolio: { model: 'public', swap: false, publicTransfer: true },
+    privateKey: null,
+    defaultEnabled: false,
+    deferred: true,
+    legacy: true,
+    managed: false,
     multichainSend: true
   }
 } as const)

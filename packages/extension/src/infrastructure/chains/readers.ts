@@ -78,7 +78,8 @@ export const readAdapters = defineChainCapabilities('read', {
   near: {
     balance: createSingleChainBalanceReaderFactory,
     supplementalCache: chain => (chain.network.kind === 'mainnet' ? 'shared' : null)
-  }
+  },
+  dash: { balance: createSingleChainBalanceReaderFactory, supplementalCache: () => 'shared' }
 } satisfies Record<AdapterFamily, ReadCapability>)
 
 export type HistoryProviders = Partial<Record<AdapterFamily, HistoryProvider>> & {

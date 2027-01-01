@@ -81,6 +81,10 @@ test('a transaction request is routed with its kind and group', () => {
     [post(NODE, rpc('tx')), 'nearTransactionLookup', 'broadcast'],
     [post(`${NODE}/api/tx`, '0200000001'), 'bitcoinBroadcast', 'broadcast'],
     [post(`${NODE}/tx`, '02000000AB'), 'bitcoinBroadcast', 'broadcast'],
+    [post(`${NODE}/insight-api/tx/send`, '{"rawtx":"0200000001"}'), 'dashBroadcast', 'broadcast'],
+    [get(`${NODE}/insight-api/tx/${'ab'.repeat(32)}`), 'dashTransactionLookup', 'broadcast'],
+    [get(`${NODE}/insight-api/rawtx/${'ab'.repeat(32)}`), 'dashTransactionLookup', 'broadcast'],
+    [get(`${NODE}/insight-api/addrs/Xexample/txs`), 'dashHistory', 'history'],
     [get(`${NODE}/api/tx/${'ab'.repeat(32)}/status`), 'bitcoinTransactionLookup', 'broadcast'],
     [get(`${NODE}/api/tx/${'ab'.repeat(32)}/outspend/3`), 'bitcoinTransactionLookup', 'broadcast'],
     [post(NODE, rpc('getSignaturesForAddress')), 'solanaHistory', 'history'],
@@ -273,6 +277,7 @@ test('only a request that cannot be repeated waits for a proven destination', ()
   assert.deepEqual(Object.keys(TRANSPORT_KIND_GROUPS).filter(needsProvenDestination).sort(), [
     'bitcoinBroadcast',
     'broadcast',
+    'dashBroadcast',
     'evmBroadcast',
     'nearBroadcast',
     'solanaBroadcast',

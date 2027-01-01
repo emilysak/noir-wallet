@@ -5,13 +5,15 @@ import {
   configureBitcoinHistory,
   configureEvmHistory,
   configureNearHistory,
-  configureSolanaHistory
+  configureSolanaHistory,
+  configureDashHistory
 } from '@/infrastructure/activity/configured-history-sources'
 import { DEFAULT_NETWORK } from '@/infrastructure/chains/runtime-network'
 import { createBitcoinActivityReader } from '../chains/bitcoin/bitcoin-activity-reader'
 import { createEvmActivityReader } from '../chains/evm/evm-activity-reader'
 import { createNearActivityReader } from '../chains/near/near-activity-reader'
 import { createSolanaActivityReader } from '../chains/solana/solana-activity-reader'
+import { createDashActivityReader } from '../chains/dash/dash-activity-reader'
 import type { HistoryReaderContext } from './history-bindings'
 import { resolveConfiguredBitcoinRpcUrl } from '../settings/chain-endpoint-settings'
 
@@ -43,7 +45,8 @@ export function createActivityReaders(context: ActivityReaderContext) {
     ),
     near: createNearActivityReader(configureNearHistory(config), context),
     evm: createEvmActivityReader(configureEvmHistory(config), context),
-    solana: createSolanaActivityReader(configureSolanaHistory(config), context)
+    solana: createSolanaActivityReader(configureSolanaHistory(config), context),
+    dash: createDashActivityReader(configureDashHistory(config), context)
   } satisfies HistoryProviders
   return { providers, refreshSwapReceipt: providers.evm.refreshSwapReceipt }
 }

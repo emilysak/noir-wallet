@@ -3,7 +3,8 @@ import {
   resolveBitcoinFeatureRuntimePolicy,
   resolveEvmFeatureRuntimePolicy,
   resolveNearFeatureRuntimePolicy,
-  resolveSolanaFeatureRuntimePolicy
+  resolveSolanaFeatureRuntimePolicy,
+  resolveDashFeatureRuntimePolicy
 } from '@/core/chains/feature-runtime-policy'
 import {
   CHAIN_FAMILY_POLICY,
@@ -26,6 +27,10 @@ export function areSolanaOperationsEnabled(): boolean {
 
 export function areNearOperationsEnabled(): boolean {
   return resolveNearFeatureRuntimePolicy(__ENABLED_CHAIN_FEATURE_FLAGS__).newOperationsEnabled
+}
+
+export function areDashOperationsEnabled(): boolean {
+  return resolveDashFeatureRuntimePolicy(__ENABLED_CHAIN_FEATURE_FLAGS__).newOperationsEnabled
 }
 
 export type EnabledPrivateKeyChainFamily = PrivateKeyFamily

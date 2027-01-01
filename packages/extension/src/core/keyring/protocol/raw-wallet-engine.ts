@@ -32,6 +32,21 @@ export interface RawWalletEngine {
   deriveSolanaAccount(sessionId: number, chainId: string, accountIndex: number): unknown
   deriveNearAccount(sessionId: number, chainId: string, accountIndex: number): unknown
   deriveNearMlDsa65Key(sessionId: number, chainId: string, accountIndex: number): unknown
+  deriveDashAccount(
+    sessionId: number,
+    chainId: string,
+    accountIndex: number,
+    change: boolean,
+    addressIndex: number
+  ): unknown
+  deriveDashAccounts(
+    sessionId: number,
+    chainId: string,
+    accountIndex: number,
+    change: boolean,
+    startAddressIndex: number,
+    count: number
+  ): unknown
   deriveBitcoinAccount(
     sessionId: number,
     chainId: string,
@@ -91,6 +106,8 @@ export interface RawWalletEngine {
     psbt: string
   ): unknown
   confirmBitcoinPsbt(sessionId: number, requestId: number): unknown
+  prepareDashPsbt(sessionId: number, chainId: string, accountIndex: number, psbt: string): unknown
+  confirmDashPsbt(sessionId: number, requestId: number): unknown
   prepareBitcoinMessage(sessionId: number, request: unknown): unknown
   confirmBitcoinMessage(sessionId: number, requestId: number): unknown
   prepareSolanaTransaction(
@@ -1069,6 +1086,96 @@ export function assertRawEvmAccountMatches(
   ) {
     throw new Error('Derived EVM account does not match its request')
   }
+}
+
+export interface RawDerivedDashAccount extends Omit<
+  RawDerivedAccount,
+  'addressScheme' | 'derivationScheme'
+> {
+  readonly addressScheme: 'dash_p2pkh'
+  readonly derivationScheme: 'bip44'
+  readonly masterFingerprint: string
+  readonly network: 'mainnet' | 'testnet'
+  readonly scriptPubKey: string
+}
+
+export function parseRawDashAccount(value: unknown): RawDerivedDashAccount {
+  const record = readRecord(value, 'DerivedDashAccount')
+  assertExactKeys(
+    record,
+    [
+      'accountId',
+      'address',
+      'derivationPath',
+      'publicKey',
+      'curve',
+      'addressScheme',
+      'derivationScheme',
+      'masterFingerprint',
+      'network',
+      'scriptPubKey'
+    ],
+    [],
+    'DerivedDashAccount'
+  )
+  const publicKey = readHex(record.publicKey, 'DerivedDashAccount.publicKey')
+  if (!/^0x0[23][0-9a-f]{64}$/.test(publicKey)) {
+    throw new Error('Derived Dash public key is invalid')
+  }
+  const account = Object.freeze({
+    accountId: readString(record.accountId, 'DerivedDashAccount.accountId', 256),
+    address: readString(record.address, 'DerivedDashAccount.address', 128),
+    derivationPath: readString(record.derivationPath, 'DerivedDashAccount.derivationPath', 128),
+    publicKey,
+    curve: readLiteral(record.curve, ['secp256k1'], 'DerivedDashAccount.curve'),
+    addressScheme: readLiteral(
+      record.addressScheme,
+      ['dash_p2pkh'],
+      'DerivedDashAccount.addressScheme'
+    ),
+    derivationScheme: readLiteral(
+      record.derivationScheme,
+      ['bip44'],
+      'DerivedDashAccount.derivationScheme'
+    ),
+    masterFingerprint: readHex(record.masterFingerprint, 'DerivedDashAccount.masterFingerprint', {
+      bytes: 4
+    }),
+    network: readLiteral(record.network, ['mainnet', 'testnet'], 'DerivedDashAccount.network'),
+    scriptPubKey: readHex(record.scriptPubKey, 'DerivedDashAccount.scriptPubKey')
+  })
+  const validAddress =
+    account.network === 'mainnet'
+      ? account.address.startsWith('X')
+      : account.address.startsWith('y')
+  if (!validAddress || !/^0x76a914[0-9a-f]{40}88ac$/.test(account.scriptPubKey)) {
+    throw new Error('Derived Dash address or script is invalid')
+  }
+  return account
+}
+
+export function assertRawDashAccountMatches(
+  account: RawDerivedDashAccount,
+  chainId: string,
+  accountIndex: number,
+  change: boolean,
+  addressIndex: number
+): void {
+  const mainnet = chainId === 'bip122:00000ffd590b1485b3caadc19b22e637'
+  const expectedNetwork = mainnet ? 'mainnet' : 'testnet'
+  const coinType = mainnet ? 5 : 1
+  const expectedPath = `m/44'/${coinType}'/${accountIndex}'/${change ? 1 : 0}/${addressIndex}`
+  if (
+    account.accountId !== `${chainId}:${account.address}` ||
+    account.network !== expectedNetwork ||
+    account.derivationPath !== expectedPath
+  ) {
+    throw new Error('Derived Dash account does not match its request')
+  }
+}
+
+export function parseRawSignedDashPsbt(value: unknown) {
+  return parseRawSignedBitcoinPsbt(value)
 }
 
 export function assertRawBitcoinAccountMatches(

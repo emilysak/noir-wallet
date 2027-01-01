@@ -19,7 +19,7 @@ import type { Network } from '@/types'
 import { isSelectableChainFamily } from '@/services/account/chain-selection-availability'
 import type { AssetDomain } from '@/services/portfolio/asset-domains'
 
-const ASSET_FALLBACK_ORDER = ['USDC', 'USDT', 'ZEC', 'BTC', 'ETH', 'SOL', 'NEAR'] as const
+const ASSET_FALLBACK_ORDER = ['USDC', 'USDT', 'ZEC', 'BTC', 'DASH', 'ETH', 'SOL', 'NEAR'] as const
 export const MAINNET_STARTER_ASSET_RANKS: ReadonlyMap<string, number> = new Map(
   MAINNET_STARTER_PORTFOLIO_ASSET_IDS.map((assetId, rank) => [assetId, rank])
 )
@@ -187,13 +187,14 @@ function getChainFallbackRank(chain: PortfolioChainView): number {
   const label = `${chain.chain.family} ${chain.chain.displayName}`.toLowerCase()
   if (label.includes('zcash')) return 0
   if (label.includes('bitcoin')) return 1
-  if (label.includes('ethereum')) return 2
-  if (label.includes('solana')) return 3
-  if (label.includes('near')) return 4
-  if (label.includes('bnb') || label.includes('binance')) return 5
-  if (label.includes('arbitrum')) return 6
-  if (label.includes('optimism')) return 7
-  return 8
+  if (label.includes('dash')) return 2
+  if (label.includes('ethereum')) return 3
+  if (label.includes('solana')) return 4
+  if (label.includes('near')) return 5
+  if (label.includes('bnb') || label.includes('binance')) return 6
+  if (label.includes('arbitrum')) return 7
+  if (label.includes('optimism')) return 8
+  return 9
 }
 
 export function getPortfolioChainUsdValue(
@@ -581,6 +582,7 @@ export function isAssetVisibleInAssetView(
 
   const symbol = asset.metadata.symbol.toUpperCase()
   if (chain.family === 'bitcoin' && symbol === 'BTC') return true
+  if (chain.family === 'dash' && symbol === 'DASH') return true
   if (chain.family === 'near' && symbol === 'NEAR') return true
   return ETHEREUM_CHAIN_IDS.has(chain.id) && symbol === 'ETH'
 }

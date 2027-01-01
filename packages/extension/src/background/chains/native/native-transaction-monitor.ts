@@ -8,6 +8,7 @@ import type { NativeTransferRecoveryResult } from './native-transfer-controller'
 
 export const NEAR_TRANSACTION_MONITOR_ALARM = 'near-transaction-monitor-alarm'
 export const SOLANA_TRANSACTION_MONITOR_ALARM = 'solana-transaction-monitor-alarm'
+export const DASH_TRANSACTION_MONITOR_ALARM = 'dash-transaction-monitor-alarm'
 const POLL_DELAY_MINUTES = 0.5
 
 interface NativeMonitorOptions {

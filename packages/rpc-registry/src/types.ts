@@ -1,3 +1,12 @@
+export const DASH_GENESIS_HASHES: Record<string, string> = {
+  'bip122:00000ffd590b1485b3caadc19b22e637':
+    '00000ffd590b1485b3caadc19b22e6379c733355108f107a430458cdf3407ab6',
+  'bip122:00000bafbc94add76cb75e2ec9289483':
+    '00000bafbc94add76cb75e2ec92894837288a481e5c005f6563d91623bf8bc2c'
+}
+
+export const DASH_CHECKS = ['DashGenesis', 'DashTip'] as const
+
 export const BONSAI_CHECKS = [
   'GetLightdInfo',
   'GetAddressUtxos',
@@ -22,7 +31,8 @@ export const CHECK_NAMES = [
   'GetAddressUtxosStream',
   'GetMempoolStream',
   'GetSubtreeRoots',
-  ...BONSAI_CHECKS
+  ...BONSAI_CHECKS,
+  ...DASH_CHECKS
 ] as const
 
 export type CheckName = (typeof CHECK_NAMES)[number]
@@ -49,7 +59,7 @@ export interface RpcTarget {
   chainId: string
   chain: string
   network: string
-  probe: 'zcash-lightwalletd-grpc-web'
+  probe: 'zcash-lightwalletd-grpc-web' | 'dash-insight'
   id: string
   label: string
   url: string

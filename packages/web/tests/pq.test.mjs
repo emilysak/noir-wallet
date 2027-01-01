@@ -99,7 +99,7 @@ test('the chains in Noir and coming soon match the extension', () => {
     family => !CHAIN_FAMILY_POLICY[family].defaultEnabled
   ).sort()
   assert.deepEqual([...COMING_SOON].sort(), upcoming)
-  assert.deepEqual(upcoming, ['bitcoin', 'solana'])
+  assert.deepEqual(upcoming, ['bitcoin', 'dash', 'solana'])
   assert.ok(NOIR_CHAINS.includes('near'))
   const CHAIN_IDS = {
     1: 'ethereum',

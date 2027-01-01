@@ -65,6 +65,37 @@ test('alerts on a private origin without exposing it or changing the public pool
   ])
 })
 
+test('keeps the sole Dash Insight endpoint listed while reporting its failed health check', async () => {
+  const dash = RPC_REGISTRY.chains.find(chain => chain.probe === 'dash-insight')!
+  const target = getMonitorTargets().find(item => item.chainId === dash.id)!
+  const failure: ProbeResult = {
+    chainId: dash.id,
+    chain: dash.chain,
+    network: dash.network,
+    targetId: target.id,
+    targetLabel: target.label,
+    check: 'DashGenesis',
+    outcome: 'failure',
+    attempts: 3,
+    elapsedMs: 20,
+    error: 'Dash Insight genesis hash does not match'
+  }
+  let snapshot = createEmptySnapshot()
+  for (const time of [0, 120_000, 240_000, 360_000, 480_000]) {
+    snapshot = advanceMonitorState(snapshot, [failure], time).snapshot
+  }
+  const { quarantine } = updateEndpointQuarantine(RPC_REGISTRY, {}, snapshot, [failure])
+  expect(quarantine).toEqual({})
+  expect(
+    publishRpcRegistry(RPC_REGISTRY, { snapshot, quarantine }).chains.find(
+      chain => chain.id === dash.id
+    )?.endpoints
+  ).toEqual(dash.endpoints)
+  expect(await (await serveStatusPage(async () => ({ snapshot, quarantine }))).text()).toContain(
+    'DashGenesis'
+  )
+})
+
 test('serves broadcast nodes separately from sync RPC monitoring', async () => {
   const response = await handleRegistryRequest(
     new Request('https://rpc.zknoir.com/v1/zero-indexer-endpoints'),
@@ -81,7 +112,11 @@ test('serves broadcast nodes separately from sync RPC monitoring', async () => {
   }
   const targets = getMonitorTargets()
   expect(new Set(targets.map(target => target.chainId))).toEqual(
-    new Set(['zcash-mainnet', 'zcash-testnet'])
+    new Set([
+      'zcash-mainnet',
+      'zcash-testnet',
+      ...RPC_REGISTRY.chains.filter(chain => chain.probe === 'dash-insight').map(chain => chain.id)
+    ])
   )
   const monitoredUrls = new Set(targets.map(endpoint => endpoint.url))
   for (const endpoint of [
@@ -266,6 +301,9 @@ test('keeps the primary and backup listed and moves unavailable endpoints behind
     match => match[1]
   )
   expect(listedUrls).toEqual([
+    ...RPC_REGISTRY.chains
+      .filter(chain => chain.probe === 'dash-insight' && chain.network === 'mainnet')
+      .flatMap(chain => chain.endpoints.map(endpoint => endpoint.url)),
     ...otherEndpoints.map(endpoint => endpoint.url),
     ...defaults.map(endpoint => endpoint.url)
   ])

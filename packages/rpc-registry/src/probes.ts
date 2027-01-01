@@ -18,6 +18,7 @@ import {
   validateTreeState
 } from './grpc-web'
 import {
+  DASH_GENESIS_HASHES,
   PRIVATE_MAINNET,
   SUBTREE_POOLS,
   isBonsaiCheck,
@@ -39,6 +40,8 @@ const SUBTREE_SAMPLE_SIZE = 4
 const MAINNET_HISTORY_FLOOR = { sapling: 1_000, orchard: 700 }
 
 const CHECK_TIMEOUTS: Record<CheckName, number> = {
+  DashGenesis: 8_000,
+  DashTip: 8_000,
   GetLatestBlock: 8_000,
   GetBlockRange: 12_000,
   GetBlock: 8_000,
@@ -72,7 +75,10 @@ type RpcRequest = (
 export function getRpcTargets(privateOrigin?: string): RpcTarget[] {
   const targets = getMonitorTargets().map(target => ({
     ...target,
-    url: validateRpcUrl(target.url, `${target.chainId}:${target.id}`)
+    url:
+      target.probe === 'dash-insight'
+        ? validateDashInsightUrl(target.url, `${target.chainId}:${target.id}`)
+        : validateRpcUrl(target.url, `${target.chainId}:${target.id}`)
   }))
   if (!privateOrigin) return targets
   try {
@@ -118,6 +124,46 @@ export async function probeTarget(
   timeouts: ProbeTimeouts = CHECK_TIMEOUTS,
   { fullHistory = false, only }: { fullHistory?: boolean; only?: ProbeCheck[] } = {}
 ): Promise<ProbeResult[]> {
+  if (target.probe === 'dash-insight') {
+    const needs = (check: CheckName) => !only || only.some(item => item.check === check)
+    const check = (method: CheckName, path: string, validate: (value: unknown) => number | void) =>
+      runWithRetries(() =>
+        runCheck(target, method, async () => {
+          const value = await requestDashInsight(target, path, timeouts[method], fetchFunction)
+          return validate(value)
+        })
+      )
+    const results: ProbeResult[] = []
+    if (needs('DashGenesis')) {
+      results.push(
+        await check('DashGenesis', 'block-index/0', value => {
+          if (
+            !DASH_GENESIS_HASHES[target.chainId] ||
+            !value ||
+            typeof value !== 'object' ||
+            (value as { blockHash?: unknown }).blockHash !== DASH_GENESIS_HASHES[target.chainId]
+          ) {
+            throw new Error('Dash Insight genesis hash does not match')
+          }
+        })
+      )
+    }
+    if (needs('DashTip')) {
+      results.push(
+        await check('DashTip', 'status?q=getInfo', value => {
+          const info =
+            value && typeof value === 'object' ? (value as { info?: unknown }).info : null
+          const height =
+            info && typeof info === 'object' ? (info as { blocks?: unknown }).blocks : null
+          if (!Number.isSafeInteger(height) || (height as number) < 0) {
+            throw new Error('Dash Insight tip height is invalid')
+          }
+          return height as number
+        })
+      )
+    }
+    return results
+  }
   const selected = new Set(only?.map(item => item.check))
   const needs = (method: CheckName) => !only || selected.has(method)
   const needsTip =
@@ -337,6 +383,69 @@ async function probeSubtree(
   }
 }
 
+async function requestDashInsight(
+  target: RpcTarget,
+  path: string,
+  timeoutMs: number,
+  fetchFunction: FetchFunction
+): Promise<unknown> {
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), timeoutMs)
+  try {
+    const response = await fetchFunction(new URL(path, target.url).toString(), {
+      method: 'GET',
+      redirect: 'manual',
+      signal: controller.signal
+    })
+    if (response.status !== 200) {
+      void response.body?.cancel().catch(() => {})
+      throw new Error(`HTTP ${response.status}`)
+    }
+    const contentType = response.headers.get('content-type')?.toLowerCase() ?? ''
+    if (!/^application\/json(?:;|$)/.test(contentType)) {
+      void response.body?.cancel().catch(() => {})
+      throw new Error('Unexpected Dash Insight content type')
+    }
+    const contentLength = Number(response.headers.get('content-length'))
+    if (contentLength > 64_000) {
+      void response.body?.cancel().catch(() => {})
+      throw new Error('Dash Insight response too large')
+    }
+    const reader = response.body?.getReader()
+    if (!reader) throw new Error('Dash Insight response body is missing')
+    const chunks: Uint8Array[] = []
+    let bytes = 0
+    const cancel = () => void reader.cancel().catch(() => {})
+    controller.signal.addEventListener('abort', cancel, { once: true })
+    try {
+      while (true) {
+        const { done, value } = await reader.read()
+        controller.signal.throwIfAborted()
+        if (done) break
+        bytes += value.length
+        if (bytes > 64_000) throw new Error('Dash Insight response too large')
+        chunks.push(value)
+      }
+    } finally {
+      controller.signal.removeEventListener('abort', cancel)
+      reader.releaseLock()
+      if (!controller.signal.aborted) void response.body?.cancel().catch(() => {})
+    }
+    const data = new Uint8Array(bytes)
+    let offset = 0
+    for (const chunk of chunks) {
+      data.set(chunk, offset)
+      offset += chunk.length
+    }
+    return JSON.parse(new TextDecoder().decode(data)) as unknown
+  } catch (error) {
+    if (controller.signal.aborted) throw new Error(`Timed out after ${timeoutMs}ms`)
+    throw error
+  } finally {
+    clearTimeout(timeout)
+  }
+}
+
 async function requestRpc(
   target: RpcTarget,
   method: CheckName,
@@ -523,6 +632,20 @@ async function readResponseBody(
     offset += chunk.length
   }
   return body
+}
+
+function validateDashInsightUrl(value: string, label: string): string {
+  const url = new URL(value)
+  if (
+    url.protocol !== 'https:' ||
+    url.username ||
+    url.password ||
+    url.hash ||
+    !url.pathname.endsWith('/insight-api/')
+  ) {
+    throw new Error(`${label} must be an HTTPS Dash Insight endpoint`)
+  }
+  return url.toString()
 }
 
 function validateRpcUrl(value: string, variableName: string): string {

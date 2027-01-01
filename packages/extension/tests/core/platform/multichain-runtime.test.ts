@@ -396,6 +396,22 @@ class FakeWalletEngine implements RawWalletEngine {
     }
   }
 
+  deriveDashAccount(): never {
+    throw new Error('Unexpected Dash derivation')
+  }
+
+  deriveDashAccounts(): never {
+    throw new Error('Unexpected Dash batch derivation')
+  }
+
+  prepareDashPsbt(): never {
+    throw new Error('Unexpected Dash PSBT prepare')
+  }
+
+  confirmDashPsbt(): never {
+    throw new Error('Unexpected Dash PSBT confirm')
+  }
+
   deriveBitcoinAccount(): never {
     throw new Error('Unexpected Bitcoin derivation')
   }

@@ -16,6 +16,11 @@ const evidenceAdapters = defineChainCapabilities('evidence', {
     normalizeHash: normalizeHex,
     canRetryBroadcast: () => true
   },
+  dash: {
+    validateTransactionHash: canonicalTxId,
+    normalizeHash: normalizeHex,
+    canRetryBroadcast: () => true
+  },
   evm: {
     projectReplacementFees: projectEvmSpeedUpFees,
     validateTransactionHash: hash => /^0x[0-9a-fA-F]{64}$/.test(hash),

@@ -47,7 +47,7 @@ describe('Chain selection availability', () => {
     )
     assert.deepEqual(
       deferredChainChoices(DEFAULT_ENABLED_CHAIN_FEATURE_FLAGS).map(option => option.family),
-      ['bitcoin', 'solana']
+      ['bitcoin', 'solana', 'dash']
     )
     assert.deepEqual(selectableChainOptions(options, ALL_CHAIN_FEATURE_FLAGS), options)
     assert.deepEqual(deferredChainChoices(ALL_CHAIN_FEATURE_FLAGS), [])
@@ -90,7 +90,8 @@ describe('Chain selection availability', () => {
       [
         { id: 'zcash', disabled: false },
         { id: 'coming-soon:bitcoin', disabled: true },
-        { id: 'coming-soon:solana', disabled: true }
+        { id: 'coming-soon:solana', disabled: true },
+        { id: 'coming-soon:dash', disabled: true }
       ]
     )
     assert.deepEqual(

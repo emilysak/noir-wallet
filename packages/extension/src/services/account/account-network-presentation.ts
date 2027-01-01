@@ -15,6 +15,7 @@ import type { SetupStatus } from '@/store/incognito-setup-store'
 export function accountNetworkLabel(network: AccountNetworkView): string {
   if (network.chain.family === 'zcash') return 'Zcash'
   if (network.chain.family === 'bitcoin') return 'Bitcoin'
+  if (network.chain.family === 'dash') return 'Dash'
   return network.chain.displayName
 }
 

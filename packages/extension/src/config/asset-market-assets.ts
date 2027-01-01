@@ -15,6 +15,7 @@ export const MARKET_ASSETS = Object.freeze({
   okb: createMarketAssetId('okb'),
   bera: createMarketAssetId('berachain-bera'),
   btc: createMarketAssetId('bitcoin'),
+  dash: createMarketAssetId('dash'),
   sol: createMarketAssetId('solana'),
   near: createMarketAssetId('near')
 })
@@ -57,6 +58,7 @@ export const ASSET_PRICE_SOURCE_ASSETS = Object.freeze({
   okb: 'nep245:v2_1.omni.hot.tg:196_11111111111111111111',
   bera: 'nep141:bera.omft.near',
   btc: 'nep141:btc.omft.near',
+  dash: 'nep141:dash.omft.near',
   sol: 'nep141:sol.omft.near',
   near: 'nep141:wrap.near'
 })
@@ -76,6 +78,7 @@ export const PRICE_SOURCE_BY_MARKET_ASSET: Readonly<Record<MarketAssetId, string
   [MARKET_ASSETS.okb]: ASSET_PRICE_SOURCE_ASSETS.okb,
   [MARKET_ASSETS.bera]: ASSET_PRICE_SOURCE_ASSETS.bera,
   [MARKET_ASSETS.btc]: ASSET_PRICE_SOURCE_ASSETS.btc,
+  [MARKET_ASSETS.dash]: ASSET_PRICE_SOURCE_ASSETS.dash,
   [MARKET_ASSETS.sol]: ASSET_PRICE_SOURCE_ASSETS.sol,
   [MARKET_ASSETS.near]: ASSET_PRICE_SOURCE_ASSETS.near
 })

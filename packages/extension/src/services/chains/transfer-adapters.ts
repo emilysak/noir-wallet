@@ -5,13 +5,15 @@ import { evmTransferCapability } from './evm/evm-transfer-capability'
 import { nearTransferCapability } from './near/near-transfer-capability'
 import { solanaTransferCapability } from './solana/solana-transfer-capability'
 import { zcashTransferCapability } from './zcash/zcash-transfer-capability'
+import { dashTransferCapability } from './dash/dash-transfer-capability'
 
 const providers = {
   evm: evmTransferCapability,
   bitcoin: bitcoinTransferCapability,
   solana: solanaTransferCapability,
   near: nearTransferCapability,
-  zcash: zcashTransferCapability
+  zcash: zcashTransferCapability,
+  dash: dashTransferCapability
 }
 
 type Providers = typeof providers

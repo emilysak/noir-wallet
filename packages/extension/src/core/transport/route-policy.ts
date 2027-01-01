@@ -29,15 +29,18 @@ export const TRANSPORT_KIND_GROUPS = Object.freeze({
   solanaBroadcast: 'broadcast',
   nearBroadcast: 'broadcast',
   bitcoinBroadcast: 'broadcast',
+  dashBroadcast: 'broadcast',
   swapOrder: 'broadcast',
   swapPreparation: 'broadcast',
   evmTransactionLookup: 'broadcast',
   solanaTransactionLookup: 'broadcast',
   nearTransactionLookup: 'broadcast',
   bitcoinTransactionLookup: 'broadcast',
+  dashTransactionLookup: 'broadcast',
   swapStatus: 'broadcast',
   evmHistory: 'history',
   bitcoinHistory: 'history',
+  dashHistory: 'history',
   solanaHistory: 'history',
   nearHistory: 'history'
 } satisfies Record<string, TransportRouteGroup>)
@@ -65,6 +68,7 @@ const SUBMISSION_KINDS: ReadonlySet<TransportRequestKind> = new Set([
   'solanaBroadcast',
   'nearBroadcast',
   'bitcoinBroadcast',
+  'dashBroadcast',
   'swapOrder'
 ])
 
@@ -328,6 +332,27 @@ function jsonRpcKinds({ bodyText, purpose }: TransportClassifiableRequest): Tran
  * configurable, so the path and body name the request; the rest of the API (address summaries,
  * UTXOs, parent transactions, fees, the tip) stays direct.
  */
+function dashInsightKind(
+  url: URL,
+  method: string,
+  bodyText: string | null | undefined
+): TransportRequestKind | null {
+  if (method === 'POST') {
+    if (!/\/tx\/send$/.test(url.pathname) || bodyText == null) return null
+    try {
+      const body = JSON.parse(bodyText) as { rawtx?: unknown }
+      return typeof body.rawtx === 'string' && /^(?:[0-9a-f]{2})+$/i.test(body.rawtx)
+        ? 'dashBroadcast'
+        : null
+    } catch {
+      return null
+    }
+  }
+  if (method !== 'GET') return null
+  if (/\/(?:tx|rawtx)\/[0-9a-f]{64}$/.test(url.pathname)) return 'dashTransactionLookup'
+  return /\/addrs\/[^/]+\/txs$/.test(url.pathname) ? 'dashHistory' : null
+}
+
 function bitcoinEsploraKind(
   url: URL,
   method: string,
@@ -379,6 +404,7 @@ function endpointKind(
   return (
     SWAP_PATH_RULES.find(rule => rule.method === method && rule.path.test(url.pathname))?.kind ??
     bitcoinEsploraKind(url, method, request.bodyText) ??
+    dashInsightKind(url, method, request.bodyText) ??
     (isNearHistory(url, method) ? 'nearHistory' : null) ??
     (method === 'GET' && isEtherscanHistory(url) ? 'evmHistory' : null)
   )

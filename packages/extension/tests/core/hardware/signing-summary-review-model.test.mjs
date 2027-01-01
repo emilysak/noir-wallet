@@ -168,6 +168,34 @@ const baseSummaries = [
         actions: [{ kind: 'transfer', depositYocto: '1' }]
       }
     ]
+  }),
+  summary('dash.psbt.v1', 'bip122:dash', 'transaction', {
+    psbtVersion: 0,
+    signer: 'Xsigner',
+    inputs: [
+      {
+        index: 0,
+        transactionId: digest,
+        outputIndex: 0,
+        amountDuffs: '1000',
+        sequence: 0xffffffff,
+        sighashType: 'SIGHASH_ALL',
+        ownership: 'signing-account'
+      }
+    ],
+    outputs: [
+      {
+        index: 0,
+        address: 'Xrecipient',
+        scriptPubKeyHex: '0x76a914',
+        amountDuffs: '900',
+        classification: 'recipient'
+      }
+    ],
+    signingInputIndexes: [0],
+    totalInputDuffs: '1000',
+    totalOutputDuffs: '900',
+    feeDuffs: '100'
   })
 ]
 

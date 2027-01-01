@@ -52,6 +52,7 @@ export {
   createInitialProductChainRegistry,
   selectAdditionalEvmNetworks,
   getBitcoinChainId,
+  getDashChainId,
   getBundledInitialProductAssetDefinitions,
   getBundledEvmAssetDefinitions,
   getInitialProductChainDefinitions,

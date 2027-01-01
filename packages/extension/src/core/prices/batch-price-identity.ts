@@ -3,7 +3,11 @@ import { WNEAR_NEAR_ASSET, ZEC_ZCASH_ASSET } from '@/config/intents'
 import { getEvmNetworkConfigs, getRetiredEvmNetworkIdentities } from '@/config/networks'
 import { parseNearAccountId } from '@/core/chains/near/identifiers'
 import { parseAssetId } from '@/core/chains/registry/asset-id'
-import { BITCOIN_CHAIN_IDS, ZCASH_CHAIN_IDS } from '@/core/chains/registry/chain-ids'
+import {
+  BITCOIN_CHAIN_IDS,
+  DASH_CHAIN_IDS,
+  ZCASH_CHAIN_IDS
+} from '@/core/chains/registry/chain-ids'
 
 const NEAR_MAINNET = 'near:mainnet'
 const WBTC = 'eip155:1/erc20:0x2260fac5e5542a773aa44fbcfedf7c193bc2c599'
@@ -14,6 +18,7 @@ const WRAPPED_ZEC = `${NEAR_MAINNET}/${ZEC_ZCASH_ASSET}`
 
 const nativePriceIds = new Map<string, string>([
   [`${BITCOIN_CHAIN_IDS.mainnet}/slip44:0`, WBTC],
+  [`${DASH_CHAIN_IDS.mainnet}/slip44:5`, 'nep141:dash.omft.near'],
   [`${ZCASH_CHAIN_IDS.mainnet}/slip44:133`, WRAPPED_ZEC],
   [`${NEAR_MAINNET}/slip44:397`, WNEAR]
 ])

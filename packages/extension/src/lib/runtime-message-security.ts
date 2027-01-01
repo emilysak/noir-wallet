@@ -587,7 +587,8 @@ const transferPrepareOptions: Partial<Record<AdapterFamily, RuntimeMessageSchema
     rheaSwapBinding: isRecord,
     feeTier: isNetworkFeeTier,
     bitcoinAddressType: isBitcoinAddressType
-  }
+  },
+  dash: { nearIntentsBinding: isRecord, maximum: isBoolean }
 }
 
 const transferSchemas: Record<string, RuntimeMessageSchema> = {}

@@ -45,7 +45,7 @@ export function parsePendingTransferScope(value: unknown, label: string): Transa
 export function parsePendingTransferBase<Version extends number>(
   record: Record<string, unknown>,
   schemaVersion: Version,
-  chain: 'NEAR' | 'Solana'
+  chain: 'NEAR' | 'Solana' | 'Dash'
 ): PendingTransferBase<Version> {
   if (record.schemaVersion !== schemaVersion) {
     throw new Error(`Unsupported pending ${chain} transfer schema`)

@@ -18,7 +18,7 @@ const activeAccount = { keyDomainId: 'wallet:1', accountId: 'account:1' }
 const pointer = { generationId: 'generation:1', sourceFingerprint: 'a'.repeat(64) }
 
 test('family adapters expose previews without exposing raw transfer or client wiring', () => {
-  for (const family of ['bitcoin', 'evm', 'near', 'solana', 'zcash']) {
+  for (const family of ['bitcoin', 'dash', 'evm', 'near', 'solana', 'zcash']) {
     const { transaction } = getChainAdapter(family)
     assert.equal(typeof transaction.estimateFee, 'function', family)
     for (const operation of [

@@ -1,4 +1,6 @@
 import { getSolanaNetworkConfig } from '@/config/networks'
+import { DASH_CHAIN_IDS } from '@/core/chains/registry/chain-ids'
+import { DASH_ADDRESS_SCHEME, parseDashAddress } from '@/core/chains/dash/address'
 import type { AdapterFamily } from '@/config/multichain-feature-flags'
 import type { DerivationDescriptor } from '@/core/chains/domain'
 import { parseSolanaPublicKey } from '@/core/chains/solana'
@@ -29,6 +31,31 @@ export const softwareNetworkAccounts = {
         throw new Error('Network Account metadata Solana identity mismatch')
       }
       return identity
+    }
+  },
+  dash: {
+    selection: 'all',
+    chainId: network => DASH_CHAIN_IDS[network],
+    derivation: (network, accountIndex) => ({
+      scheme: 'bip44',
+      path: softwareAccountPath('dash', network, accountIndex)
+    }),
+    addressScheme: DASH_ADDRESS_SCHEME,
+    validateIdentity(address, publicKey) {
+      const parsed = Object.values(DASH_CHAIN_IDS).reduce<
+        ReturnType<typeof parseDashAddress> | undefined
+      >((found, chainId) => {
+        if (found) return found
+        try {
+          return parseDashAddress(address, chainId)
+        } catch {
+          return undefined
+        }
+      }, undefined)
+      if (parsed?.scheme !== DASH_ADDRESS_SCHEME || !/^0x0[23][0-9a-f]{64}$/.test(publicKey)) {
+        throw new Error('Network Account metadata Dash identity mismatch')
+      }
+      return address
     }
   }
 } satisfies Partial<Record<AdapterFamily, SoftwareNetworkAccountPolicy>>

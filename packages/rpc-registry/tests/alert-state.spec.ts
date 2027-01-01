@@ -3,20 +3,22 @@ import { advanceMonitorState, createEmptySnapshot, markNotificationSent } from '
 import { getMonitorTargets } from '../src/registry'
 import { resultKey, type ProbeResult } from '../src/types'
 
-const failures = getMonitorTargets().map(
-  (target): ProbeResult => ({
-    chainId: target.chainId,
-    chain: target.chain,
-    network: target.network,
-    targetId: target.id,
-    targetLabel: target.label,
-    check: 'GetLatestBlock',
-    outcome: 'failure',
-    attempts: 3,
-    elapsedMs: 8000,
-    error: 'Timed out after 8000ms'
-  })
-)
+const failures = getMonitorTargets()
+  .filter(target => target.probe === 'zcash-lightwalletd-grpc-web')
+  .map(
+    (target): ProbeResult => ({
+      chainId: target.chainId,
+      chain: target.chain,
+      network: target.network,
+      targetId: target.id,
+      targetLabel: target.label,
+      check: 'GetLatestBlock',
+      outcome: 'failure',
+      attempts: 3,
+      elapsedMs: 8000,
+      error: 'Timed out after 8000ms'
+    })
+  )
 const mainnet = failures.filter(item => item.network === 'mainnet')
 const testnet = failures.filter(item => item.network === 'testnet')
 const minute = 60_000

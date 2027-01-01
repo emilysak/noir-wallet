@@ -8,6 +8,7 @@ export type RpcProbeKind =
   | 'bitcoin-esplora'
   | 'solana-json-rpc'
   | 'near-json-rpc'
+  | 'dash-insight'
 
 export interface RpcRegistryEndpoint {
   id: string
@@ -309,7 +310,18 @@ export const RPC_REGISTRY: RpcRegistryDocument = {
     chain('near:testnet', TESTNET, 'NEAR Testnet', 'near', 'near-json-rpc', [
       ['official', 'NEAR', 'https://rpc.testnet.near.org'],
       ['fastnear', 'Fastnear', 'https://test.rpc.fastnear.com']
-    ])
+    ]),
+    chain('bip122:00000ffd590b1485b3caadc19b22e637', MAINNET, 'Dash', 'dash', 'dash-insight', [
+      ['insight', 'Dash Insight', 'https://insight.dash.org/insight-api/']
+    ]),
+    chain(
+      'bip122:00000bafbc94add76cb75e2ec9289483',
+      TESTNET,
+      'Dash Testnet',
+      'dash',
+      'dash-insight',
+      [['insight', 'Dash Insight', 'https://insight.testnet.networks.dash.org/insight-api/']]
+    )
   ]
 }
 
@@ -325,13 +337,13 @@ export function publicRpcEndpoint({ id, label, url }: RpcRegistryEndpoint) {
 
 export function getMonitorTargets(registry: RpcRegistryDocument = RPC_REGISTRY): RpcTarget[] {
   return registry.chains.flatMap(chain =>
-    chain.probe === 'zcash-lightwalletd-grpc-web'
+    chain.probe === 'zcash-lightwalletd-grpc-web' || chain.probe === 'dash-insight'
       ? chain.endpoints.map(endpoint => ({
           ...publicRpcEndpoint(endpoint),
           chainId: chain.id,
           chain: chain.chain,
           network: chain.network,
-          probe: 'zcash-lightwalletd-grpc-web' as const
+          probe: chain.probe as RpcTarget['probe']
         }))
       : []
   )

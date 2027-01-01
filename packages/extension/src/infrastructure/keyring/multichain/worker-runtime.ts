@@ -32,6 +32,7 @@ import type { SolanaPeaSigningPreparePayload } from './signing-adapter-solana'
 import {
   assertExactKeys,
   assertRawBitcoinAccountMatches,
+  assertRawDashAccountMatches,
   assertRawEd25519AccountMatches,
   assertRawEvmAccountMatches,
   globalPeaRequestJson,
@@ -40,6 +41,7 @@ import {
   MAX_TASK_PEA_LEGS,
   MAX_UINT64,
   parseRawBitcoinAccount,
+  parseRawDashAccount,
   parseRawCreatedWallet,
   parseRawEncryptedVault,
   parseRawEd25519Account,
@@ -66,6 +68,7 @@ import {
   type RawBitcoinNetwork,
   type RawDerivedAccount,
   type RawDerivedBitcoinAccount,
+  type RawDerivedDashAccount,
   type RawDerivedEd25519Account,
   type RawDerivedPeaAccount,
   type RawNearMlDsaAccessKey,
@@ -131,6 +134,7 @@ interface PendingSigning {
   readonly account:
     | RawDerivedAccount
     | RawDerivedBitcoinAccount
+    | RawDerivedDashAccount
     | RawDerivedEd25519Account
     | RawDerivedPeaAccount
     | RawPeaExecutionAccount
@@ -148,6 +152,7 @@ type ConfirmSigningMethod = Extract<keyof RawWalletEngine, `confirm${string}`>
 interface RawSigningPreparation {
   readonly raw: unknown
   readonly bitcoinAccount?: RawDerivedBitcoinAccount
+  readonly dashAccount?: RawDerivedDashAccount
   readonly nearPeaBinding?: NearPeaSigningBinding
   readonly solanaPeaAccount?: RawDerivedSolanaTaskPeaAccount
 }
@@ -355,6 +360,23 @@ function parseAccountDerivation(value: unknown):
       readonly family: 'near-ml-dsa-65'
       readonly chainId: string
       readonly accountIndex: number
+    }
+  | {
+      readonly family: 'dash'
+      readonly batch: false
+      readonly chainId: string
+      readonly accountIndex: number
+      readonly change: boolean
+      readonly addressIndex: number
+    }
+  | {
+      readonly family: 'dash'
+      readonly batch: true
+      readonly chainId: string
+      readonly accountIndex: number
+      readonly change: boolean
+      readonly startAddressIndex: number
+      readonly count: number
     } {
   const record = readRecord(value, 'account.derive-public payload')
   const family = readLiteral(
@@ -366,6 +388,7 @@ function parseAccountDerivation(value: unknown):
       'task-pea',
       'solana-task-pea',
       'bitcoin',
+      'dash',
       'solana',
       'near',
       'near-ml-dsa-65'
@@ -410,6 +433,47 @@ function parseAccountDerivation(value: unknown):
       chainId,
       accountIndex: readSafeInteger(record.accountIndex, 'accountIndex', MAX_BIP32_INDEX)
     })
+  }
+  if (family === 'dash') {
+    const batch = !Object.prototype.hasOwnProperty.call(record, 'addressIndex')
+    assertExactKeys(
+      record,
+      batch
+        ? ['family', 'chainId', 'accountIndex', 'change', 'startAddressIndex', 'count']
+        : ['family', 'chainId', 'accountIndex', 'change', 'addressIndex'],
+      [],
+      'derive payload'
+    )
+    const chainId = readString(record.chainId, 'chainId', 64)
+    if (
+      chainId !== 'bip122:00000ffd590b1485b3caadc19b22e637' &&
+      chainId !== 'bip122:00000bafbc94add76cb75e2ec9289483'
+    ) {
+      throw new KeyringError('UNSUPPORTED_CHAIN')
+    }
+    const common = {
+      family,
+      chainId,
+      accountIndex: readSafeInteger(record.accountIndex, 'accountIndex', MAX_BIP32_INDEX),
+      change: readBoolean(record.change, 'change')
+    } as const
+    if (!batch) {
+      return Object.freeze({
+        ...common,
+        batch: false as const,
+        addressIndex: readSafeInteger(record.addressIndex, 'addressIndex', MAX_BIP32_INDEX)
+      })
+    }
+    const startAddressIndex = readSafeInteger(
+      record.startAddressIndex,
+      'startAddressIndex',
+      MAX_BIP32_INDEX
+    )
+    const count = readSafeInteger(record.count, 'count', 1_000)
+    if (count === 0 || startAddressIndex > MAX_BIP32_INDEX - (count - 1)) {
+      throw new Error('Invalid Dash derivation batch')
+    }
+    return Object.freeze({ ...common, batch: true as const, startAddressIndex, count })
   }
   if (family === 'near-ml-dsa-65') {
     assertExactKeys(record, ['family', 'chainId', 'accountIndex'], [], 'derive payload')
@@ -498,9 +562,15 @@ function parseAccountDerivation(value: unknown):
 
 function publicAccount(
   chainId: string,
-  account: RawDerivedAccount | RawDerivedBitcoinAccount | RawDerivedEd25519Account,
+  account:
+    | RawDerivedAccount
+    | RawDerivedBitcoinAccount
+    | RawDerivedDashAccount
+    | RawDerivedEd25519Account,
   purpose: 'identity' | 'receive' | 'change'
 ) {
+  const addressScheme =
+    account.addressScheme === 'dash_p2pkh' ? 'dash-p2pkh' : account.addressScheme
   return Object.freeze({
     chainId,
     derivation: Object.freeze({
@@ -511,7 +581,7 @@ function publicAccount(
     addresses: Object.freeze([
       Object.freeze({
         value: account.address,
-        scheme: account.addressScheme,
+        scheme: addressScheme,
         purpose,
         derivation: Object.freeze({
           scheme: account.derivationScheme,
@@ -524,7 +594,9 @@ function publicAccount(
       ? {
           masterFingerprint: account.masterFingerprint,
           scriptPubKey: account.scriptPubKey,
-          ...(account.redeemScript === undefined ? {} : { redeemScript: account.redeemScript })
+          ...('redeemScript' in account && account.redeemScript !== undefined
+            ? { redeemScript: account.redeemScript }
+            : {})
         }
       : {})
   })
@@ -662,6 +734,36 @@ export class MultichainWorkerRuntime {
         )
       }),
       confirm: 'confirmBitcoinMessage'
+    },
+    'dash-psbt': {
+      prepare: (payload, { runtime, engine, command, session, invoke }) =>
+        invoke(() => {
+          runtime.requireCapabilities('dash.psbt-v0.sign')
+          const dashAccount = callRaw(
+            command,
+            () =>
+              engine.deriveDashAccount(
+                session.rawSessionId,
+                payload.chainId,
+                payload.accountIndex,
+                false,
+                0
+              ),
+            value => {
+              const account = parseRawDashAccount(value)
+              assertRawDashAccountMatches(account, payload.chainId, payload.accountIndex, false, 0)
+              return account
+            }
+          )
+          const raw = engine.prepareDashPsbt(
+            session.rawSessionId,
+            payload.chainId,
+            payload.accountIndex,
+            payload.psbt
+          )
+          return { raw, dashAccount }
+        }),
+      confirm: 'confirmDashPsbt'
     },
     'solana-transaction': {
       prepare: (payload, { engine, session, invoke }) => ({
@@ -1681,6 +1783,71 @@ export class MultichainWorkerRuntime {
         parseRawNearMlDsaAccessKey
       )
     }
+    if (derivation.family === 'dash') {
+      this.requireCapabilities(
+        derivation.batch ? 'account.dash.batch-derive' : 'account.dash.derive'
+      )
+      if (derivation.batch) {
+        const accounts = callRaw(
+          command,
+          () =>
+            this.engine.deriveDashAccounts(
+              session.rawSessionId,
+              derivation.chainId,
+              derivation.accountIndex,
+              derivation.change,
+              derivation.startAddressIndex,
+              derivation.count
+            ),
+          value =>
+            readArray(
+              value,
+              'DerivedDashAccounts',
+              (candidate, offset) => {
+                const account = parseRawDashAccount(candidate)
+                assertRawDashAccountMatches(
+                  account,
+                  derivation.chainId,
+                  derivation.accountIndex,
+                  derivation.change,
+                  derivation.startAddressIndex + offset
+                )
+                return account
+              },
+              1_000
+            )
+        )
+        if (accounts.length !== derivation.count) throw new KeyringError('INVALID_RESPONSE')
+        return Object.freeze(
+          accounts.map(account =>
+            publicAccount(derivation.chainId, account, derivation.change ? 'change' : 'receive')
+          )
+        )
+      }
+      const account = callRaw(
+        command,
+        () =>
+          this.engine.deriveDashAccount(
+            session.rawSessionId,
+            derivation.chainId,
+            derivation.accountIndex,
+            derivation.change,
+            derivation.addressIndex
+          ),
+        value => {
+          const account = parseRawDashAccount(value)
+          assertRawDashAccountMatches(
+            account,
+            derivation.chainId,
+            derivation.accountIndex,
+            derivation.change,
+            derivation.addressIndex
+          )
+          return account
+        }
+      )
+      return publicAccount(derivation.chainId, account, derivation.change ? 'change' : 'receive')
+    }
     if (derivation.family === 'solana' || derivation.family === 'near') {
       const account = callRaw(
         command,
@@ -1841,11 +2008,8 @@ export class MultichainWorkerRuntime {
     if (this.pending.has(signingCommandId)) throw new KeyringError('SIGNING_COMMAND_CONFLICT')
     const expiresAt = this.now() + this.signingTtlMs
     if (!Number.isSafeInteger(expiresAt)) throw new KeyringError('INTERNAL_ERROR')
-    const { raw, bitcoinAccount, nearPeaBinding, solanaPeaAccount } = this.prepareRegisteredSigning(
-      payload,
-      command,
-      session
-    )
+    const { raw, bitcoinAccount, dashAccount, nearPeaBinding, solanaPeaAccount } =
+      this.prepareRegisteredSigning(payload, command, session)
 
     let adapted: AdaptedPreparedSigning
     try {
@@ -1857,7 +2021,8 @@ export class MultichainWorkerRuntime {
         bitcoinAccount,
         session.kind === 'private_key',
         nearPeaBinding,
-        solanaPeaAccount
+        solanaPeaAccount,
+        dashAccount
       )
     } catch {
       this.rejectRawRequest(session.rawSessionId, raw)

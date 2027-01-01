@@ -56,6 +56,20 @@ export function resolveNearFeatureRuntimePolicy(
   })
 }
 
+export interface DashFeatureRuntimePolicy {
+  readonly newOperationsEnabled: boolean
+  readonly transactionRecoveryEnabled: true
+}
+
+export function resolveDashFeatureRuntimePolicy(
+  enabledFlags: readonly ChainFeatureFlagValue[]
+): DashFeatureRuntimePolicy {
+  return Object.freeze({
+    newOperationsEnabled: isChainFamilyEnabled('dash', enabledFlags),
+    transactionRecoveryEnabled: true
+  })
+}
+
 export function isNewWalletFamilyEnabled(
   family: string,
   enabledFlags: readonly ChainFeatureFlagValue[]

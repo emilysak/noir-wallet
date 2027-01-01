@@ -20,7 +20,8 @@ import {
   getEvmRpcEndpointOptions,
   resolveBitcoinRpcEndpointOptions,
   resolveNearRpcEndpointOptions,
-  resolveSolanaRpcEndpointOptions
+  resolveSolanaRpcEndpointOptions,
+  resolveDashRpcEndpointOptions
 } from '@/infrastructure/chains/managed-rpc-endpoints'
 import { getZcashChainId } from '@/core/chains/registry'
 import type { RpcEndpointGroup } from '@/config/rpc-endpoints'
@@ -144,6 +145,12 @@ const settingsSources = {
     const { config, target } = nativeExplorerSources.near(DEFAULT_NETWORK)
     return [
       builtin(config, target, 'near', 'NEAR', () => resolveNearRpcEndpointOptions(config.network))
+    ]
+  },
+  dash: () => {
+    const { config, target } = nativeExplorerSources.dash(DEFAULT_NETWORK)
+    return [
+      builtin(config, target, 'dash', 'DASH', () => resolveDashRpcEndpointOptions(DEFAULT_NETWORK))
     ]
   }
 } satisfies Partial<Record<Exclude<AdapterFamily, 'zcash'>, SettingsSource>>

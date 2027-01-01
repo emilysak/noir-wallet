@@ -212,10 +212,10 @@ const chainIdSelector = /^(?:chainId|\w+ChainId)$/
 const assetIdSelector = /^(?:assetId|\w+AssetId)$/
 const namespaceSelector = /^(?:namespace|\w+Namespace)$/
 const recoverySelector = /^(?:recovery(?:Action|Family)|\w+Recovery(?:Action|Family))$/
-const familyChainIds = /^(?:evm|bitcoin|zcash|near|solana)ChainId(s)?$/i
-const knownChainNamespace = /^(?:eip155|bip122|bitcoin|zcash|near|solana)(?::|$)/
-const chainIdPrefix = /^[a-z][a-z\d-]*:/
-const sendChainLiteral = /^(?:chain\.[\w-]+|evm|bitcoin|zcash|near|solana|tron|eip155|bip122)$/
+const familyChainIds = /^(?:evm|bitcoin|zcash|near|solana|dash)ChainId(s)?$/i
+const chainNamespaceLiteral =
+  /^(?:[a-z][a-z\d-]*:|(?:eip155|bip122|bitcoin|zcash|near|solana|dash)$)/
+const sendChainLiteral = /^(?:chain\.[\w-]+|evm|bitcoin|zcash|near|solana|dash|tron|eip155|bip122)$/
 const chainPolicyReference = /^(?:resolve\w+FeatureRuntimePolicy|[A-Z\d]+_CHAIN_FEATURE_FLAG)$/
 const restrictedServiceDomains = new Map([
   ['chains', ['swap', 'shield', 'workflows']],

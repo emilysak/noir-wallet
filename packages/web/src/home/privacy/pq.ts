@@ -21,7 +21,7 @@ export const NOIR_CHAINS: readonly string[] = [
   'near'
 ]
 /** Chains the wallet lists as Coming soon (docs/release-workflow.md) */
-export const COMING_SOON: readonly string[] = ['solana', 'bitcoin']
+export const COMING_SOON: readonly string[] = ['solana', 'bitcoin', 'dash']
 /**
  * More chains users can choose in Noir Swap: the EVM chains of the extension's
  * RHEA_SWAP_CHAIN_CATALOG that are not built-in networks. The default build hides the catalog's

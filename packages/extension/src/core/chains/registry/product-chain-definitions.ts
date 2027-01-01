@@ -6,6 +6,7 @@ import {
 } from '@/config/multichain-feature-flags'
 import { getEvmNetworkConfigs, type EvmNetworkConfig } from '@/config/networks'
 import { bitcoinProductDefinitions } from '../bitcoin/product-definitions'
+import { dashProductDefinitions } from '../dash/product-definitions'
 import { evmProductDefinitions, getBundledEvmAssetDefinitions } from '../evm/product-definitions'
 import { nearProductDefinitions } from '../near/product-definitions'
 import { solanaProductDefinitions } from '../solana/product-definitions'
@@ -16,7 +17,7 @@ import {
   type ChainDefinitionInput,
   type ChainRegistry
 } from './chain-registry'
-import { BITCOIN_CHAIN_IDS, ZCASH_CHAIN_IDS, chainFamilyForId } from './chain-ids'
+import { BITCOIN_CHAIN_IDS, DASH_CHAIN_IDS, ZCASH_CHAIN_IDS, chainFamilyForId } from './chain-ids'
 import { matchesWalletNetwork } from './capabilities'
 import { defineChainCapabilities } from './operations'
 
@@ -38,7 +39,8 @@ const productFamilies = defineChainCapabilities('product', {
   evm: evmProductDefinitions,
   bitcoin: bitcoinProductDefinitions,
   solana: solanaProductDefinitions,
-  near: nearProductDefinitions
+  near: nearProductDefinitions,
+  dash: dashProductDefinitions
 } satisfies Record<AdapterFamily, ProductFamily>)
 
 export function getInitialProductChainDefinitions(
@@ -91,6 +93,10 @@ export function getZcashChainId(network: Network): string {
 
 export function getBitcoinChainId(network: Network): string {
   return BITCOIN_CHAIN_IDS[network]
+}
+
+export function getDashChainId(network: Network): string {
+  return DASH_CHAIN_IDS[network]
 }
 
 const starterEvmAssets = getBundledEvmAssetDefinitions('mainnet')

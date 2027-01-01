@@ -202,6 +202,52 @@ const accountDerivers = {
       } as KeyringCommandPayload,
       parse: value => parseDerivedEd25519PublicAccount(value, 'solana', chainId, input.accountIndex)
     })
+  },
+  dash(input, execute) {
+    const chainId = softwareNetworkAccounts.dash.chainId(input.network)
+    const path = softwareNetworkAccounts.dash.derivation(input.network, input.accountIndex).path
+    return execute({
+      payload: {
+        family: 'dash',
+        chainId,
+        accountIndex: input.accountIndex,
+        change: false,
+        addressIndex: 0
+      } as KeyringCommandPayload,
+      parse: value => {
+        const label = 'Dash public account'
+        const record = readRecord(value, label)
+        assertExactKeys(
+          record,
+          ['chainId', 'derivation', 'identity', 'addresses', 'publicKey'],
+          ['masterFingerprint', 'scriptPubKey'],
+          label
+        )
+        if (
+          record.chainId !== chainId ||
+          !Array.isArray(record.addresses) ||
+          record.addresses.length !== 1
+        ) {
+          throw new Error(`${label} does not match its request`)
+        }
+        const derivation = readRecord(record.derivation, `${label} derivation`)
+        const identity = readRecord(record.identity, `${label} identity`)
+        const address = readRecord(record.addresses[0], `${label} address`)
+        const addressDerivation = readRecord(address.derivation, `${label} address derivation`)
+        readLiteral(derivation.scheme, ['bip44'], `${label} derivation scheme`)
+        readLiteral(address.scheme, ['dash-p2pkh'], `${label} address scheme`)
+        if (derivation.path !== path || addressDerivation.path !== path) {
+          throw new Error(`${label} derivation path does not match its request`)
+        }
+        const addressValue = readString(address.value, `${label} address`, 128)
+        if (identity.value !== addressValue) {
+          throw new Error(`${label} identity does not match its address`)
+        }
+        const publicKey = readString(record.publicKey, `${label} public key`, 128)
+        softwareNetworkAccounts.dash.validateIdentity(addressValue, publicKey)
+        return toMetadata(chainId, { address: addressValue, publicKey, derivationPath: path })
+      }
+    })
   }
 } satisfies Record<
   SoftwareNetworkAccountFamily,

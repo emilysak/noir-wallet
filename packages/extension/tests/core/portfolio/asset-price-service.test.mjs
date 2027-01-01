@@ -532,6 +532,7 @@ test('maps only canonical product assets to explicit 1Click sources on both buil
       'BTC',
       'SOL',
       'NEAR',
+      'DASH',
       ...(network === 'mainnet' ? ['USDT', 'USDC', 'USDT', 'WETH'] : [])
     ]
     expect(mappings.map(item => assets.resolve(item.assetId).metadata.symbol)).toEqual(
@@ -539,10 +540,10 @@ test('maps only canonical product assets to explicit 1Click sources on both buil
     )
     expect(new Set(mappings.map(item => item.assetId)).size).toBe(expectedSymbols.length)
     expect(new Set(mappings.map(item => item.marketAssetId)).size).toBe(
-      network === 'mainnet' ? 10 : 8
+      network === 'mainnet' ? 11 : 9
     )
     expect(new Set(mappings.map(item => item.sourceAssetId)).size).toBe(
-      network === 'mainnet' ? 12 : 8
+      network === 'mainnet' ? 13 : 9
     )
     expect(mappings.find(item => item.marketAssetId === 'solana')?.sourceAssetId).toBe(
       'nep141:sol.omft.near'

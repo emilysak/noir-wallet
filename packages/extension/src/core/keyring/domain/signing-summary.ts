@@ -8,6 +8,7 @@ export const SIGNING_SUMMARY_SCHEMAS = Object.freeze([
   'evm.typed-data.v1',
   'bitcoin.psbt.v1',
   'bitcoin.bip322-message.v1',
+  'dash.psbt.v1',
   'solana.transaction.v1',
   'solana.message.v1',
   'tron.transaction.v1',
@@ -18,7 +19,7 @@ export const SIGNING_SUMMARY_SCHEMAS = Object.freeze([
 ] as const)
 
 export type SigningSummarySchema = (typeof SIGNING_SUMMARY_SCHEMAS)[number]
-export type SigningSummaryFamily = 'zcash' | 'evm' | 'bitcoin' | 'solana' | 'tron' | 'near'
+export type SigningSummaryFamily = 'zcash' | 'evm' | 'bitcoin' | 'dash' | 'solana' | 'tron' | 'near'
 export type SigningOperation = 'transaction' | 'message'
 export type SigningReviewLevel = 'standard' | 'caution' | 'blocked'
 export type SigningReviewIssueCode =
@@ -201,6 +202,39 @@ export type BitcoinPsbtSummary = SigningSummaryEnvelope<
     readonly totalInputSats: string
     readonly totalOutputSats: string
     readonly feeSats: string
+  }
+>
+
+export interface DashInputSummary {
+  readonly index: number
+  readonly transactionId: string
+  readonly outputIndex: number
+  readonly amountDuffs: string
+  readonly sequence: number
+  readonly sighashType: string
+  readonly ownership: 'signing-account' | 'external'
+}
+
+export interface DashOutputSummary {
+  readonly index: number
+  readonly address: string | null
+  readonly scriptPubKeyHex: string
+  readonly amountDuffs: string
+  readonly classification: 'recipient' | 'change' | 'unknown'
+}
+
+export type DashPsbtSummary = SigningSummaryEnvelope<
+  'dash.psbt.v1',
+  'transaction',
+  {
+    readonly psbtVersion: 0
+    readonly signer: string
+    readonly inputs: readonly DashInputSummary[]
+    readonly outputs: readonly DashOutputSummary[]
+    readonly signingInputIndexes: readonly number[]
+    readonly totalInputDuffs: string
+    readonly totalOutputDuffs: string
+    readonly feeDuffs: string
   }
 >
 
@@ -563,6 +597,7 @@ export type SigningSummary =
   | EvmTypedDataSummary
   | BitcoinPsbtSummary
   | BitcoinBip322MessageSummary
+  | DashPsbtSummary
   | SolanaTransactionSummary
   | SolanaMessageSummary
   | TronTransactionSummary

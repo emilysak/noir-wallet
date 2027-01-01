@@ -666,6 +666,42 @@ const NOTES: Readonly<Record<string, ChainNotes>> = {
       }
     ]
   },
+  dash: {
+    name: 'Dash',
+    symbol: 'DASH',
+    status: 'planned',
+    address: 'changes',
+    hint: { text: 'Feb 2027 target', until: '2027-02-28' },
+    today: 'nothing live. Addresses use today’s signatures.',
+    next: 'quantum-safe addresses. Dash aims to release them in February 2027. Moving assets to them will be optional.',
+    noir: 'We plan to add Dash accounts. The timing and signing options are still open.',
+    meaning:
+      'Dash is building quantum-safe addresses and aims to release them in February 2027. Current addresses keep using their existing keys.',
+    facts: [
+      ['Keeps your address', 'No. You would move DASH to a new address type'],
+      ['Action today', 'None'],
+      ['Your key on-chain', 'Visible after the address spends']
+    ],
+    done: [],
+    ahead: [
+      {
+        when: 'Feb 2027',
+        title: 'Quantum-safe addresses',
+        text: 'Dash aims to release optional quantum-safe addresses.',
+        until: '2027-02-28'
+      }
+    ],
+    sources: [
+      {
+        label: 'Dash: Quantum-safe upgrade plan',
+        url: 'https://www.dash.org/blog/dash-post-quantum-cryptography/'
+      },
+      {
+        label: 'Dash: Draft address specification',
+        url: 'https://github.com/dashpay/dips/pull/202'
+      }
+    ]
+  },
   solana: {
     name: 'Solana',
     symbol: 'SOL',

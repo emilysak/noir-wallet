@@ -2,6 +2,7 @@ import type { Network } from '@/types'
 import type { AssetRegistry, AssetRegistryEntry } from '@/core/chains/registry/asset-registry'
 import {
   getBitcoinChainId,
+  getDashChainId,
   getZcashChainId
 } from '@/core/chains/registry/product-chain-definitions'
 import {
@@ -98,6 +99,7 @@ export function getAssetMarketMappings(
   const retiredNetworks = getRetiredEvmNetworkIdentities(network)
   const zcashChainId = getZcashChainId(network)
   const bitcoinChainId = getBitcoinChainId(network)
+  const dashChainId = getDashChainId(network)
   const solanaChainId = getSolanaNetworkConfig(network === 'mainnet' ? 'mainnet' : 'devnet').chainId
   const nearChainId = getNearNetworkConfig(network).chainId
   return Object.freeze(
@@ -130,6 +132,12 @@ export function getAssetMarketMappings(
         asset.reference === '0'
       ) {
         marketAssetId = MARKET_ASSETS.btc
+      } else if (
+        asset.chainId === dashChainId &&
+        asset.namespace === 'slip44' &&
+        asset.reference === '5'
+      ) {
+        marketAssetId = MARKET_ASSETS.dash
       } else if (
         asset.chainId === solanaChainId &&
         asset.namespace === 'slip44' &&
@@ -185,6 +193,7 @@ export function getAssetProtocolSourceMappings(
   if (network !== 'mainnet') return Object.freeze([])
   const zcashChainId = getZcashChainId(network)
   const bitcoinChainId = getBitcoinChainId(network)
+  const dashChainId = getDashChainId(network)
   const evmNetworks = getEvmNetworkConfigs(network)
 
   return Object.freeze(
@@ -220,6 +229,12 @@ export function getAssetProtocolSourceMappings(
         asset.reference === '0'
       ) {
         protocolAssetId = ASSET_PRICE_SOURCE_ASSETS.btc
+      } else if (
+        asset.chainId === dashChainId &&
+        asset.namespace === 'slip44' &&
+        asset.reference === '5'
+      ) {
+        protocolAssetId = ASSET_PRICE_SOURCE_ASSETS.dash
       }
       return protocolAssetId === null ? [] : [Object.freeze({ assetId: asset.id, protocolAssetId })]
     })

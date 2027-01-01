@@ -11,7 +11,7 @@ import {
   RPC_DEFAULT_ENDPOINTS,
   type RpcEndpointOption
 } from '@/config/rpc-endpoints'
-import { getBitcoinChainId } from '@/core/chains/registry'
+import { getBitcoinChainId, getDashChainId } from '@/core/chains/registry'
 import { getManagedRpcEndpointOptions } from './rpc-registry-client'
 
 interface BitcoinEsploraEndpointConfig {
@@ -62,6 +62,11 @@ export function resolveSolanaRpcEndpointOptions(
     'solana-json-rpc'
   )
   return managedOrDefault(managed, RPC_DEFAULT_ENDPOINTS.solana[cluster])
+}
+
+export function resolveDashRpcEndpointOptions(network: Network): readonly RpcEndpointOption[] {
+  const managed = getManagedRpcEndpointOptions(getDashChainId(network), network, 'dash-insight')
+  return managedOrDefault(managed, RPC_DEFAULT_ENDPOINTS.dash[network])
 }
 
 export function resolveNearRpcEndpointOptions(network: NearNetwork): readonly RpcEndpointOption[] {
